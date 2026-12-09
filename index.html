@@ -34,6 +34,32 @@ html[lang=bn] body{font-family:"Noto Sans Bengali","IBM Plex Sans Arabic",system
 html[lang=ur] body{font-family:"Noto Naskh Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.8}
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* الإشعارات */
+.notices{display:grid;gap:10px;margin-bottom:14px}
+.notice{background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--s1);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);margin-bottom:10px}
+.notices .notice{margin-bottom:0}
+.notice.n-important{border-inline-start-color:var(--warn);background:linear-gradient(90deg,var(--warnbg),var(--card) 60%)}
+.notice.n-urgent{border-inline-start-color:var(--bad);background:linear-gradient(90deg,var(--badbg),var(--card) 60%)}
+.notice.n-urgent:not(.read){animation:npulse 2.2s ease-in-out infinite}
+@keyframes npulse{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 22%,transparent)}}
+@media (prefers-reduced-motion:reduce){.notice.n-urgent:not(.read){animation:none}}
+.notice.read{opacity:.8}.notice.read .nb{display:none}
+.notice .nh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.notice .ni{font-size:22px;line-height:1}
+.notice .nt{flex:1;min-width:160px;display:grid;gap:2px}.notice .nt b{font-size:15.5px}.notice .nt small{color:var(--mute);font-size:12.5px}
+.notice .nb{margin-top:8px;font-size:14.5px;line-height:1.7;white-space:normal}
+.steps{padding-inline-start:20px;line-height:1.9;font-size:15px}
+/* جدول الصلاحيات */
+.pmx{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:12px}
+.pmx table{font-size:12.5px}.pmx th,.pmx td{border-bottom:1px solid var(--line);text-align:center;padding:6px 4px}
+.pmx thead th{position:sticky;top:0;background:var(--card2);z-index:2}.pmx thead tr:nth-child(2) th{top:31px}
+.pmx .pmh{min-width:62px;max-width:76px;font-weight:600;line-height:1.3;vertical-align:bottom}
+.pmx .pmg{font-weight:700;color:var(--brand)}
+.pmx .pmn{position:sticky;inset-inline-start:0;background:var(--card);z-index:1;text-align:start;min-width:150px;white-space:nowrap}
+.pmx thead .pmn{z-index:3;background:var(--card2)}
+.pmx td.pmc:nth-child(16){border-inline-end:2px solid var(--line)}
+.pmx input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}
+.who-grid button.last{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 25%,transparent)}
 </style>
 <script src="config.js"></script>
 <script type="module">
@@ -261,6 +287,39 @@ const ROLE_NAV={admin:null,
  marketing:['home','tasks','mkt','delivery','recipes','hr'],
  staff:['home','orders','ops','quality','inv','recipes','hr']};
 const ALL_SCOPE=['admin','finance','ops','marketing'];
+/* ============ الصلاحيات التفصيلية: الدور قالب جاهز، وكل صلاحية تُضاف أو تُلغى لكل موظف ============ */
+const PERM_SECTIONS=['tasks','orders','ops','quality','inv','recipes','factory','fin','delivery','sup','hr','team','mkt','plans','notify'];
+const PERM_ACTS=[
+ ['scope_all','يرى ويدير كل الفروع (بدونها يرى فرعه فقط)','كل الفروع'],
+ ['tasks_manage','توزيع المهام والتحقق من إنجازها','إدارة المهام'],
+ ['purchase','طلبات الشراء: إنشاء واعتماد ومتابعة','الشراء'],
+ ['inv_manage','المخزون: الجرد وحركات المستودع','المخزون'],
+ ['ops_manage','العمليات والصيانة والحوادث','الصيانة'],
+ ['recipes_manage','تعديل وصفات المنيو','الوصفات'],
+ ['factory_manage','المصنع: الإنتاج وتجهيز طلبات الفروع','المصنع'],
+ ['fin_view','رؤية المبيعات والمصروفات والأرقام المالية','رؤية المالية'],
+ ['fin_record','تسجيل المبيعات والمصروفات وطلب التحويلات','تسجيل مالي'],
+ ['fin_approve','اعتماد التحويلات ودفعات الموردين','اعتماد مالي'],
+ ['sup_manage','الموردين والأسعار','الموردين'],
+ ['mkt_manage','إدارة التسويق والحملات','التسويق'],
+ ['hr_approve','اعتماد الإجازات والطلبات وجداول الدوام','اعتماد الطلبات'],
+ ['payroll','الرواتب والسلف والخصومات','الرواتب'],
+ ['emp_docs','وثائق الموظفين (الإقامات والهويات)','الوثائق'],
+ ['lists_manage','تعديل القوائم والقوالب (الأصناف، المهام الثابتة، الأجهزة، الأخبار…)','القوائم'],
+ ['notify_send','إرسال الإشعارات للفروع والموظفين','إرسال إشعارات']];
+const PERM_ALL=[...PERM_SECTIONS.map(k=>'v_'+k),...PERM_ACTS.map(a=>a[0])];
+const DEF_ACTS={
+ finance:['scope_all','fin_view','fin_record','fin_approve','inv_manage','purchase','sup_manage','payroll','lists_manage'],
+ ops:['scope_all','tasks_manage','inv_manage','ops_manage','recipes_manage','purchase','hr_approve','sup_manage','fin_view','lists_manage'],
+ manager:['tasks_manage','fin_view','fin_record','inv_manage','ops_manage','recipes_manage','purchase','hr_approve','lists_manage'],
+ factory:['tasks_manage','ops_manage','recipes_manage','factory_manage','hr_approve','lists_manage'],
+ marketing:['scope_all','mkt_manage'],
+ staff:[]};
+const defPerms=r=>r==='admin'?[...PERM_ALL]:[...(ROLE_NAV[r]||ROLE_NAV.staff).filter(k=>k!=='home').map(k=>'v_'+k),...(DEF_ACTS[r]||[])];
+const permsOf=s=>{if(!s)return[];const r=s.access||'staff';if(r==='admin')return[...PERM_ALL];if(Array.isArray(s.pl))return s.pl;const d=defPerms(r);(s.perms?.extra||[]).forEach(k=>d.push('v_'+k));if(s.perms?.mkt)d.push('v_mkt','mkt_manage');return[...new Set(d)]};
+const P=k=>!!S.me&&(role()==='admin'||permsOf(S.me).includes(k));
+const permLabel=k=>k.startsWith('v_')?T((NAV.find(n=>n[0]===k.slice(2))||[0,k])[1]):T((PERM_ACTS.find(a=>a[0]===k)||[0,k])[1]);
+const permShort=k=>k.startsWith('v_')?T(SHORT[k.slice(2)]||(NAV.find(n=>n[0]===k.slice(2))||[0,k])[1]):T((PERM_ACTS.find(a=>a[0]===k)||[0,0,k])[2]);
 
 /* ============ ثوابت افتراضية (قابلة للتعديل من لوحة التحكم) ============ */
 const DEF_LISTS={
@@ -293,10 +352,10 @@ const CL_TYPES=['فتح','إغلاق','نظافة','سلامة الغذاء'];
 const INC_ST=['مفتوح','قيد المتابعة','مغلق'];
 const SLOTS=['صباح','مساء'];
 const DEF_SET={vat:true,vatRate:.15,lateAllowed:3,latePct:.5,monthDays:30,sla:{'عاجل':4,'متوسط':24,'عادي':72},sugWeeks:4,coverDays:7,costTarget:30,wasteTarget:2,cogsCats:['البن','مواد خام (سيروبات وصوصات وبودرة)','حليب ومشتقات','خضار وفواكه','مخبوزات وحلويات','أكواب وتغليف']};
-const ICONS={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',tasks:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',orders:'<path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h6"/>',ops:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',factory:'<path d="M3 21V10l6 4V10l6 4V6l6 4v11z"/><path d="M7 17h2M12 17h2M17 17h2"/>',quality:'<path d="M12 3a2 2 0 0 0-2 2v9.3a4 4 0 1 0 4 0V5a2 2 0 0 0-2-2z"/><path d="M12 9v7"/>',fin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',hr:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M9 21l1-3h4l1 3"/>',inv:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>',recipes:'<path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M5 18a3 3 0 0 1 3-3h11M9 7h6M9 11h4"/>',mkt:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>',team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-5-5.8"/>',sup:'<path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',ctrl:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',plans:'<path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><path d="M15 7h3v3"/>',delivery:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M4 13h7l2-5h3l2.5 5.5"/><path d="M11 8H7"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
-const NAV=[['home','لوحتي'],['tasks','متابعة المهام'],['orders','طلبات الفروع والأقسام'],['ops','العمليات والصيانة'],['quality','الجودة وسلامة الغذاء'],['inv','المخزون والمستودع'],['recipes','وصفات المنيو'],['factory','المصنع والتوريد'],['fin','المالية'],['delivery','تطبيقات التوصيل'],['sup','الموردين والأسعار'],['hr','الموارد البشرية'],['team','الفريق والرواتب والخصومات'],['mkt','التسويق'],['plans','المشاريع والخطط'],['ctrl','لوحة التحكم']];
-const SHORT={home:'الرئيسية',orders:'الطلبات',fin:'المالية',tasks:'المهام',quality:'الجودة',inv:'المخزون',ops:'العمليات',factory:'المصنع',mkt:'التسويق',delivery:'التوصيل',hr:'الموظفين',recipes:'الوصفات',sup:'الموردين',team:'الرواتب',plans:'الخطط'};
-const NAV_GROUPS=[['',['home']],['التشغيل اليومي',['tasks','orders','ops','quality','inv','recipes']],['المصنع',['factory']],['المبيعات والمالية',['fin','delivery','sup']],['الفريق',['hr','team']],['النمو والتطوير',['mkt','plans']],['الإعدادات',['ctrl']]];
+const ICONS={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',notify:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>',tasks:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',orders:'<path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h6"/>',ops:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',factory:'<path d="M3 21V10l6 4V10l6 4V6l6 4v11z"/><path d="M7 17h2M12 17h2M17 17h2"/>',quality:'<path d="M12 3a2 2 0 0 0-2 2v9.3a4 4 0 1 0 4 0V5a2 2 0 0 0-2-2z"/><path d="M12 9v7"/>',fin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',hr:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M9 21l1-3h4l1 3"/>',inv:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>',recipes:'<path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M5 18a3 3 0 0 1 3-3h11M9 7h6M9 11h4"/>',mkt:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>',team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-5-5.8"/>',sup:'<path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',ctrl:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',plans:'<path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><path d="M15 7h3v3"/>',delivery:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M4 13h7l2-5h3l2.5 5.5"/><path d="M11 8H7"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+const NAV=[['home','لوحتي'],['notify','الإشعارات'],['tasks','متابعة المهام'],['orders','طلبات الفروع والأقسام'],['ops','العمليات والصيانة'],['quality','الجودة وسلامة الغذاء'],['inv','المخزون والمستودع'],['recipes','وصفات المنيو'],['factory','المصنع والتوريد'],['fin','المالية'],['delivery','تطبيقات التوصيل'],['sup','الموردين والأسعار'],['hr','الموارد البشرية'],['team','الفريق والرواتب والخصومات'],['mkt','التسويق'],['plans','المشاريع والخطط'],['ctrl','لوحة التحكم']];
+const SHORT={home:'الرئيسية',notify:'الإشعارات',orders:'الطلبات',fin:'المالية',tasks:'المهام',quality:'الجودة',inv:'المخزون',ops:'العمليات',factory:'المصنع',mkt:'التسويق',delivery:'التوصيل',hr:'الموظفين',recipes:'الوصفات',sup:'الموردين',team:'الرواتب',plans:'الخطط'};
+const NAV_GROUPS=[['',['home','notify']],['التشغيل اليومي',['tasks','orders','ops','quality','inv','recipes']],['المصنع',['factory']],['المبيعات والمالية',['fin','delivery','sup']],['الفريق',['hr','team']],['النمو والتطوير',['mkt','plans']],['الإعدادات',['ctrl']]];
 const ID_TYPES=['إقامة','زيارة','هوية وطنية'];
 
 /* ============ أدوات ============ */
@@ -330,7 +389,7 @@ const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const durH=h=>h<1?T('{0} دقيقة',Math.round(h*60)):h<48?T('{0} ساعة',Math.round(h*10)/10):T('{0} يوم',Math.round(h/24*10)/10);
 
 /* ============ الحالة ============ */
-const COLS=['branches','orders','sales','expenses','payments','staff','stock','fstock','att','templates','inventory','moves','prices','suppliers','suggestions','recipes','occasions','mkt_ideas','mkt_tasks','maint_contacts','maint_guides','maint_issues','plans','prefs','transfers','fproducts','fmats','fmoves','checklists','incidents','training','equip','requests','shifts','news','eom','campaigns','dapps'];
+const COLS=['notices','branches','orders','sales','expenses','payments','staff','stock','fstock','att','templates','inventory','moves','prices','suppliers','suggestions','recipes','occasions','mkt_ideas','mkt_tasks','maint_contacts','maint_guides','maint_issues','plans','prefs','transfers','fproducts','fmats','fmoves','checklists','incidents','training','equip','requests','shifts','news','eom','campaigns','dapps'];
 const DAYCOLS=[['tday',120],['cklog',400],['tlog',400],['dsales',400]];
 const SECURE=['hr','payroll','advances','penalties','emp_docs'];
 const S={view:location.hash.slice(1)||'',month:ym(today()),tab:{},taskDate:today(),attDate:today(),loaded:{},q:'',br:'',
@@ -350,25 +409,27 @@ const sname=id=>S.staff[id]?.name||'';
 const supList=()=>list('suppliers').sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
 const role=()=>S.me?.access==='admin'?'admin':(S.me?.access||'staff');
 const R=(...rs)=>rs.includes(role());
-const isAll=()=>ALL_SCOPE.includes(role());
+const isAll=()=>P('scope_all');
 const myBr=()=>S.me?brOf(S.me):'';
 const curBr=()=>isAll()?S.br:myBr();
 const inScope=x=>{const c=curBr();return!c||brOf(x)===c};
 const brandOf=br=>B(br).brand||'hq';
 const myBrand=()=>S.me?(isAll()?(S.br?brandOf(S.br):'hq'):brandOf(myBr())):'hq';
-const canPay=()=>R('admin','finance')&&S.claudeEdit;
+const canPay=()=>P('payroll');
 const CAN={
- tasks:()=>R('admin','ops','manager','factory'),
- fin:()=>R('admin','finance','manager'),
- approve:()=>R('admin','finance'),
- inv:()=>R('admin','ops','manager','finance'),
- factory:()=>R('admin','factory'),
- ops:()=>R('admin','ops','manager','factory'),
- mkt:()=>R('admin','marketing')||!!S.me?.perms?.mkt,
- recipes:()=>R('admin','ops','manager','factory'),
- purchase:()=>R('admin','ops','finance','manager'),
- hrMgr:()=>R('admin','ops','manager','factory'),
- hr:()=>R('admin')};
+ tasks:()=>P('tasks_manage'),
+ fin:()=>P('fin_record'),
+ approve:()=>P('fin_approve'),
+ inv:()=>P('inv_manage'),
+ factory:()=>P('factory_manage'),
+ ops:()=>P('ops_manage'),
+ mkt:()=>P('mkt_manage'),
+ recipes:()=>P('recipes_manage'),
+ purchase:()=>P('purchase'),
+ sup:()=>P('sup_manage'),
+ hrMgr:()=>P('hr_approve'),
+ hr:()=>P('emp_docs'),
+ notify:()=>P('notify_send')};
 const pickBr=()=>curBr()||(cafes()[0]||{}).id||'nsq';
 
 
@@ -469,7 +530,7 @@ let rq=0;function scheduleRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq
 /* تحميل حسب الحاجة: كل صفحة تطلب مجموعاتها فقط، وكل دور يقرأ ما يخصه (يوفّر القراءات المجانية) */
 const SUBS={};
 const VN={
- base:['templates','tasks','tday','checklists','cklog','equip','tlog','att','orders','news','eom','shifts','occasions','mkt_tasks','inventory','stock','fproducts','requests','maint_issues','days'],
+ base:['notices','templates','tasks','tday','checklists','cklog','equip','tlog','att','orders','news','eom','shifts','occasions','mkt_tasks','inventory','stock','fproducts','requests','maint_issues','days'],
  dash:['sales','dsales','transfers','incidents','emp_docs','suppliers','expenses','payments'],
  tasks:['templates','tasks','tday'],orders:['orders','inventory','stock','fproducts','suppliers','moves'],
  ops:['checklists','cklog','maint_issues','maint_contacts','maint_guides','incidents'],quality:['equip','tlog','checklists','cklog'],
@@ -477,28 +538,28 @@ const VN={
  fin:['sales','dsales','expenses','transfers','payments','suppliers','inventory','stock','moves','recipes','orders','hr','payroll','advances','penalties','att'],
  delivery:['dsales','dapps','sales'],sup:['suppliers','payments','prices','inventory','suggestions','expenses'],
  hr:['att','requests','shifts','emp_docs','eom','news','advances'],team:['hr','payroll','advances','penalties','att'],
- mkt:['mkt_ideas','mkt_tasks','occasions','campaigns','sales','dsales'],plans:['plans'],
+ notify:['notices'],mkt:['mkt_ideas','mkt_tasks','occasions','campaigns','sales','dsales'],plans:['plans'],
  ctrl:['inventory','recipes','templates','checklists','maint_guides','occasions','fproducts','equip','maint_contacts','suppliers']};
 const yearFrom=()=>{const a=today().slice(0,4)+'-01-01',b=addM(ym(today()),-1)+'-01';return a<b?a:b};
 function qFor(n){const r=role(),br=myBr(),c=col(n),d=today(),ago=k=>addD(d,-k),bms=k=>Array.from({length:k},(_,i)=>br+'_'+addM(ym(d),-i)),wide=isAll();
   switch(n){
-    case 'tday':case 'cklog':case 'tlog':{const k=n==='tday'?(R('staff')?7:45):(R('staff')?3:62);return wide?c.where('date','>=',ago(k)):c.where('__id','>=',br+'_'+ago(k)).where('__id','<=',br+'_')}
-    case 'sales':return R('admin','finance','ops')?c.where('date','>=',yearFrom()):R('manager')?c.where('br','==',br):null;
-    case 'expenses':return R('admin','finance')?c.where('date','>=',yearFrom()):R('manager')?c.where('br','==',br):null;
-    case 'transfers':return R('admin','finance','factory')?c.where('date','>=',yearFrom()):R('manager')?c.where('br','==',br):null;
-    case 'dsales':return R('admin','finance','ops','marketing')?c.where('date','>=',ago(70)):R('manager')?c.where('br','==',br):null;
-    case 'payments':case 'prices':return R('admin','finance','ops')?c:null;
-    case 'hr':case 'payroll':case 'advances':case 'penalties':return R('admin','finance')?c:null;
-    case 'emp_docs':return R('admin')?c:null;
-    case 'plans':return R('admin','ops')?c:null;
+    case 'tday':case 'cklog':case 'tlog':{const k=n==='tday'?(!CAN.tasks()?7:45):(!CAN.tasks()?3:62);return wide?c.where('date','>=',ago(k)):c.where('__id','>=',br+'_'+ago(k)).where('__id','<=',br+'_')}
+    case 'sales':return P('fin_view')?(wide?c.where('date','>=',yearFrom()):c.where('br','==',br)):null;
+    case 'expenses':return P('fin_view')?(wide?c.where('date','>=',yearFrom()):c.where('br','==',br)):null;
+    case 'transfers':return CAN.factory()||(P('fin_view')&&wide)?c.where('date','>=',yearFrom()):P('fin_view')?c.where('br','==',br):null;
+    case 'dsales':return P('fin_view')||P('v_delivery')||CAN.mkt()?(wide?c.where('date','>=',ago(70)):c.where('br','==',br)):null;
+    case 'payments':case 'prices':return CAN.approve()||CAN.sup()?c:null;
+    case 'hr':case 'payroll':case 'advances':case 'penalties':return P('payroll')?c:null;
+    case 'emp_docs':return CAN.hr()?c:null;
+    case 'plans':return P('v_plans')?c:null;
     case 'att':return c.where('date','>=',ago(62));
     case 'tasks':return c.where('date','>=',ago(45));
     case 'days':return c.where('at','>=',Date.now()-3*864e5);
-    case 'orders':return wide||r==='factory'?c.where('date','>=',ago(60)):c.where('bm','in',bms(2));
+    case 'orders':return wide||CAN.factory()?c.where('date','>=',ago(60)):c.where('bm','in',bms(2));
     case 'moves':return wide?c.where('date','>=',ago(75)):c.where('bm','in',bms(3));
     case 'fmoves':return c.where('date','>=',ago(75));
     case 'shifts':return c.where('week','>=',ago(35));
-    case 'requests':return R('staff')?c.where('emp','==',S.me.id):c;
+    case 'requests':return CAN.hrMgr()?c:c.where('emp','==',S.me.id);
     default:return c}}
 function need(...ns){if(!S.db||!S.me)return;ns.flat().forEach(n=>{if(SUBS[n])return;const q=qFor(n);SUBS[n]=true;if(q===null){S.loaded[n]=true;return}SUBS[n]=sub(n,q)})}
 /* شغّل الإجراء بعد وصول البيانات اللازمة */
@@ -582,7 +643,7 @@ const brField=(v,kinds)=>isAll()?{k:'br',label:T('الفرع'),type:'select',opt
 const withBr=(o,x)=>({...o,br:o.br||x?.br||pickBr()});
 
 /* ============ التنقل والصلاحيات ============ */
-function allowed(){if(!S.me)return[];const r=role(),base=ROLE_NAV[r];let a=base?[...base]:NAV.map(n=>n[0]);if(S.me.perms?.mkt)a.push('mkt');(S.me.perms?.extra||[]).forEach(k=>a.push(k));return NAV.map(n=>n[0]).filter(k=>a.includes(k))}
+function allowed(){if(!S.me)return[];const a=['home',...PERM_SECTIONS.filter(k=>P('v_'+k))];if(role()==='admin')a.push('ctrl');return NAV.map(n=>n[0]).filter(k=>a.includes(k))}
 const monthBox=()=>`<div class="monthbox"><label for="mon">${T('الشهر')}</label><input id="mon" type="month" value="${S.month}" data-month></div>`;
 const brBox=(withAll=true,kinds=['cafe'])=>isAll()?`<div class="brsel"><label for="brs" class="muted" style="font-size:13px">${T('الفرع')}</label><select id="brs" data-brsel>${withAll?`<option value="">${T('كل الفروع')}</option>`:''}${brOpts(kinds).map(([id,n])=>`<option value="${id}" ${S.br===id?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`:'';
 const head=(title,sub,right='')=>`<div class="head"><div class="ttl"><div class="hico" aria-hidden="true">${ic(S.view)}</div><div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div></div><div class="row">${right}</div></div>`;
@@ -596,7 +657,7 @@ function nav(){
   const ok=allowed();document.body.classList.toggle('nologin',!S.me);
   $('#sideNav').innerHTML=NAV_GROUPS.map(([g,ks])=>{const its=ks.filter(k=>ok.includes(k));return its.length?(g?`<div class="grp">${T(g)}</div>`:'')+its.map(k=>`<button data-go="${k}" class="${S.view===k?'on':''}" ${S.view===k?'aria-current="page"':''}>${ic(k)}${T(NAV.find(n=>n[0]===k)[1])}</button>`).join(''):''}).join('');
   $('#brPick').innerHTML=S.me&&isAll()?brBox(true,['cafe','factory']).replace('data-brsel','data-brsel2').replace('id="brs"','id="brs2"').replace('for="brs"','for="brs2"'):'';
-  const pref=R('admin','finance')?['home','fin','orders','tasks']:R('staff')?['home','orders','quality','inv']:R('factory')?['home','factory','orders','quality']:null;
+  const pref=['home',...['orders','tasks','fin','factory','quality','inv','ops','mkt','delivery','recipes','hr'].filter(k=>ok.includes(k))].slice(0,4);
   const B5=(pref?pref.filter(k=>ok.includes(k)):ok.filter(k=>k!=='ctrl').slice(0,4));S._b=B5;
   $('#bottom').innerHTML=B5.concat(['more']).map(k=>{const l=k==='more'?T('المزيد'):T(SHORT[k]||NAV.find(n=>n[0]===k)[1]);const on=k==='more'?!B5.includes(S.view):S.view===k;return`<button data-go="${k}" class="${on?'on':''}" aria-label="${esc(T(k==='more'?'المزيد':NAV.find(n=>n[0]===k)[1]))}">${ic(k)}<span>${esc(l)}</span></button>`}).join('');
   $('#who').innerHTML=S.me?`<div class="me"><div class="av">${esc(String(S.me.name).trim().charAt(0))}</div><div><b>${esc(S.me.name)}</b><div class="muted" style="font-size:12px">${esc(roleName(role()))} · ${esc(bname(myBr()))}</div></div></div>${langBtns('langs')}<button class="lk" data-g="myPin">${T('تغيير رمز الدخول')}</button><button class="lk" data-g="logout">${T('تسجيل الخروج')}</button>${installBtn(1)}`:''}
@@ -618,18 +679,19 @@ function render(){syncMe();applyLang();
   nav();
   if(!S.me){$('#view').innerHTML=vLogin();return}
   if(!allowed().includes(S.view))S.view='home';
-  need(VN.base);if(S.view==='home'&&R('admin','finance','ops','manager'))need(VN.dash);need(VN[S.view]||[]);
-  const V={home:vHome,tasks:vTasks,orders:vOrders,ops:vOps,factory:vFactory,quality:vQuality,fin:vFin,delivery:vDelivery,hr:vHR,inv:vInv,recipes:vRecipes,mkt:vMkt,team:vTeam,sup:vSup,plans:vPlans,ctrl:vCtrl}[S.view];
+  need(VN.base);migratePerms();if(S.view==='home'&&P('fin_view'))need(VN.dash);need(VN[S.view]||[]);
+  const V={home:vHome,tasks:vTasks,orders:vOrders,ops:vOps,factory:vFactory,quality:vQuality,fin:vFin,delivery:vDelivery,hr:vHR,inv:vInv,recipes:vRecipes,mkt:vMkt,team:vTeam,sup:vSup,plans:vPlans,ctrl:vCtrl,notify:vNotify}[S.view];
   let h;try{h=V()}catch(err){console.error(err);h=`<div class="banner">${T('حدث خطأ في عرض هذه الصفحة.')}</div>`}
   $('#view').innerHTML=(S.slow&&!S.loaded.staff?`<div class="banner">${T('البيانات تتأخر في الوصول… تأكد من اتصال الإنترنت.')}</div>`:'')+h;
   /* عناوين الأعمدة للجداول على الجوال */
-  $('#view').querySelectorAll('table.stack').forEach(tb=>{const hs=[...tb.querySelectorAll('thead th')].map(th=>th.textContent.trim());tb.querySelectorAll('tbody tr,tfoot tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(hs[i])td.dataset.l=hs[i]}))});$('#tip')?.classList.remove('on')}
+  $('#view').querySelectorAll('table.stack').forEach(tb=>{const hs=[...tb.querySelectorAll('thead th')].map(th=>th.textContent.trim());tb.querySelectorAll('tbody tr,tfoot tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(hs[i])td.dataset.l=hs[i]}))});$('#tip')?.classList.remove('on');if(S.view==='home')maybeUrgent()}
 $('#view').addEventListener('change',e=>{const t=e.target;
   if(t.matches('[data-month]')&&t.value){S.month=t.value;render()}
   if(t.matches('[data-taskdate]')&&t.value){S.taskDate=t.value;render()}
   if(t.matches('[data-attdate]')&&t.value){S.attDate=t.value;render()}
   if(t.matches('[data-year]')){S.year=t.value;render()}
   if(t.matches('[data-priceitem]')){S.priceItem=t.value;render()}
+  if(t.matches('[data-pm]'))togglePerm(t);
   if(t.matches('[data-done]'))toggleTask(t.dataset.done,t.checked);
   if(t.matches('[data-att]'))saveAtt(t);
   if(t.matches('[data-mstatus]'))upd('mkt_tasks',t.dataset.id,{status:t.value});
@@ -653,11 +715,12 @@ const pinPwd=(id,pin)=>'tv-'+pin+'-'+id;
 const authEmail=(id,v)=>String(id).toLowerCase().replace(/[^a-z0-9._-]/g,'')+(v?'.'+v:'')+'@'+AUTH_DOMAIN;
 try{S.loginBr=localStorage.getItem('tv-br')||''}catch(e){}
 function syncMe(){const r=S.meRef,st=r&&S.staff[r.id];if(r&&S.loaded.staff&&S.setup&&(!st||st.active===false)){S.meRef=null;FB.signOut(FB.auth).catch(()=>{})}
-  S.me=st&&S.meRef?{id:r.id,...st}:null;S.admin=role()==='admin';S.claudeEdit=!!S.me&&R('admin','finance')}
+  S.me=st&&S.meRef?{id:r.id,...st}:null;S.admin=role()==='admin';S.claudeEdit=!!S.me&&P('payroll')}
 GACT.logout=async()=>{try{await FB.signOut(FB.auth)}catch(e){}location.reload()};
 /* تثبيت التطبيق على الجوال أو الكمبيوتر (PWA) */
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.pwa=e;scheduleRender()});
-function installBtn(side){if(!S.pwa)return'';return`<button class="${side?'lk':'btn ghost'}" data-g="install" ${side?'':'style="width:100%;margin-bottom:8px"'}>⬇ ${T('تثبيت التطبيق')}</button>`}
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+function installBtn(side){if(!S.pwa){if(!isIOS())return'';return`<button class="${side?'lk':'btn ghost'}" data-g="iosHelp" ${side?'':'style="width:100%;margin-bottom:8px"'}>📲 ${T('طريقة تثبيت التطبيق')}</button>`}return`<button class="${side?'lk':'btn ghost'}" data-g="install" ${side?'':'style="width:100%;margin-bottom:8px"'}>⬇ ${T('تثبيت التطبيق')}</button>`}
 GACT.install=async()=>{try{S.pwa.prompt();await S.pwa.userChoice}catch(e){}S.pwa=null;render()};
 function vLogin(){
   const bb=BRANDS[S.loginBr?brandOf(S.loginBr):'hq'];
@@ -668,7 +731,7 @@ function vLogin(){
   const G=S.login;
   if(!G){const withStaff=brs().filter(b=>staffOf(b.id).length);if(!withStaff.some(b=>b.id===S.loginBr))S.loginBr='';
     if(!S.loginBr)return`<div class="login">${top}<p class="sub" style="margin-bottom:16px">${T('اختر فرعك')}</p><div class="who-grid">${withStaff.map(b=>`<button data-g="pickBr" data-id="${b.id}"><b>${esc(T(BRANDS[b.brand]?.n||''))}</b><span>${esc(T(b.name))}</span></button>`).join('')}</div>${installBtn()}</div>`;
-    return`<div class="login">${top}<p class="sub" style="margin-bottom:6px">${esc(bname(S.loginBr))}</p><p class="sub" style="margin-bottom:16px">${T('اختر اسمك للدخول')}</p><div class="who-grid">${staffOf(S.loginBr).map(s=>`<button data-g="pick" data-id="${s.id}"><b>${esc(s.name)}</b><span>${esc(T(s.role||s.dept||''))}</span></button>`).join('')}</div><button class="btn ghost" data-g="pickBr" data-id="" style="margin-top:14px">${T('تغيير الفرع')}</button></div>`}
+    return`<div class="login">${top}<p class="sub" style="margin-bottom:6px">${esc(bname(S.loginBr))}</p><p class="sub" style="margin-bottom:16px">${T('اختر اسمك للدخول')}</p><div class="who-grid">${(()=>{let last='';try{last=localStorage.getItem('tv-last')||''}catch(e){}return staffOf(S.loginBr).sort((a,b)=>(b.id===last)-(a.id===last)).map(s=>`<button data-g="pick" data-id="${s.id}" class="${s.id===last?'last':''}"><b>${esc(s.name)}</b><span>${s.id===last?'⭐ '+T('آخر دخول من هذا الجهاز'):esc(T(s.role||s.dept||''))}</span></button>`).join('')})()}</div><button class="btn ghost" data-g="pickBr" data-id="" style="margin-top:14px">${T('تغيير الفرع')}</button></div>`}
   const st=S.staff[G.id]||{};
   if(!st.authEmail)return`<div class="login">${top}<h2>${esc(st.name)}</h2><div class="banner">${T('لم يُحدَّد لك رمز دخول بعد. اطلب من المدير يحدده لك.')}</div><button class="btn ghost" data-g="back">${T('رجوع')}</button></div>`;
   return`<div class="login">${top}<h2 style="margin:6px 0">${esc(st.name)}</h2><p class="sub">${G.busy?T('جارٍ الدخول…'):T('أدخل رمز الدخول')}</p><div class="dots">${[0,1,2,3].map(i=>`<i class="${(G.pin||'').length>i?'on':''}"></i>`).join('')}</div>${G.err?`<p style="color:var(--bad);margin:0 0 8px">${esc(G.err)}</p>`:''}<div class="pad" dir="ltr">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-g="digit" data-n="${n}">${n}</button>`).join('')}<button data-g="back" style="font-size:15px">${T('رجوع')}</button><button data-g="digit" data-n="0">0</button><button data-g="del" style="font-size:15px">⌫</button></div></div>`}
@@ -681,7 +744,7 @@ async function tryPin(){const G=S.login;if(!G)return;const st=S.staff[G.id];if(!
   catch(e){const c=String(e?.code||'');G.busy=false;G.pin='';G.err=c.includes('too-many')?T('محاولات كثيرة، انتظر دقائق ثم حاول'):c.includes('network')?T('لا يوجد اتصال بالإنترنت'):T('رمز غير صحيح');render()}}
 async function onAuthChange(u){S.noMap=false;if(!u){S.meRef=null;S.authReady=true;render();return}
   try{const m=await S.db.doc('users/'+u.uid).get();if(!m.exists){S.meRef=null;S.noMap=true;S.authReady=true;render();return}
-    S.meRef={id:m.data().staff};S.authReady=true;const id=S.meRef.id;
+    S.meRef={id:m.data().staff};S.authReady=true;const id=S.meRef.id;try{localStorage.setItem('tv-last',id)}catch(e){}
     S.db.doc('prefs/'+id).onSnapshot(s=>{S.prefs={[id]:s.exists?s.data():{}};applyPref();scheduleRender()},()=>{});
     const wasLogin=!!S.login;S.login=null;S.br='';syncMe();if(wasLogin){S.view='home';const st=S.staff[id];if(st)toast(T('أهلاً {0} في {1}',st.name,T(BRANDS[brandOf(brOf(st))].full)))}render()}
   catch(e){S.authReady=true;render()}}
@@ -795,25 +858,25 @@ const equipOf=br=>list('equip').filter(e=>e.active!==false&&brOf(e)===br);
 /* الوثائق: نوع الإثبات (إقامة/زيارة/هوية) + عقد أجير لحاملي الزيارة */
 const idLabel=t=>({'زيارة':'تأشيرة الزيارة','هوية وطنية':'الهوية الوطنية'}[t]||'الإقامة');
 const docRec=x=>({...x,idType:x.idType||'إقامة',idNo:x.idNo??x.iqamaNo,idExp:x.idExp??x.iqamaExp});
-const docAlerts=()=>S.claudeEdit&&R('admin')?list('emp_docs').map(docRec).flatMap(x=>[['id',idLabel(x.idType)],['ajeer','عقد أجير'],['health','الشهادة الصحية'],['passport','الجواز'],['contract','العقد']].filter(([k])=>(k!=='ajeer'||x.idType==='زيارة')&&x[k+'Exp']&&daysTo(x[k+'Exp'])<=45).map(([k,l])=>({emp:x.id,what:l,date:x[k+'Exp'],n:daysTo(x[k+'Exp'])}))).filter(a=>S.staff[a.emp]&&inScope(S.staff[a.emp])):[];
+const docAlerts=()=>CAN.hr()?list('emp_docs').map(docRec).flatMap(x=>[['id',idLabel(x.idType)],['ajeer','عقد أجير'],['health','الشهادة الصحية'],['passport','الجواز'],['contract','العقد']].filter(([k])=>(k!=='ajeer'||x.idType==='زيارة')&&x[k+'Exp']&&daysTo(x[k+'Exp'])<=45).map(([k,l])=>({emp:x.id,what:l,date:x[k+'Exp'],n:daysTo(x[k+'Exp'])}))).filter(a=>S.staff[a.emp]&&inScope(S.staff[a.emp])):[];
 function alerts(){const br=curBr(),out=[],A=(c,h,go,tab)=>out.push(`<div class="alert ${c}">${h}${go?` <button class="btn sm ghost" data-act="goTab" data-v="${go}" data-tb="${tab||''}" style="margin-inline-start:auto">${T('عرض')}</button>`:''}</div>`);
   const sc=x=>inScope(x);
   if(CAN.approve()){const n=list('transfers').filter(t=>sc(t)&&(t.status||TRF_ST[0])===TRF_ST[0]).length;if(n)A('warn','💸 '+T('{0} تحويل بانتظار اعتماد المالية.',n),'fin','trf')}
   if(CAN.purchase()){const n=list('orders').filter(o=>o.kind!=='factory'&&sc(o)&&(o.status||'جديد')==='جديد').length;if(n)A('warn','📦 '+T('{0} طلب مشتريات جديد من الفروع.',n),'orders','pur')}
-  if(CAN.factory()&&R('factory','admin')){const n=list('orders').filter(o=>o.kind==='factory'&&(o.status||'جديد')==='جديد').length;if(n)A('warn','🧁 '+T('{0} طلبية جديدة للمصنع.',n),'factory','in')}
+  if(CAN.factory()){const n=list('orders').filter(o=>o.kind==='factory'&&(o.status||'جديد')==='جديد').length;if(n)A('warn','🧁 '+T('{0} طلبية جديدة للمصنع.',n),'factory','in')}
   if(!isAll()||br){list('orders').filter(o=>o.kind==='factory'&&brOf(o)===(br||myBr())&&['جاهزة','تم التسليم'].includes(o.status)).forEach(o=>A('ok','🧁 '+(o.status==='جاهزة'?T('طلبيتك من المصنع جاهزة ({0})',esc(o.date)):T('وصلت طلبية المصنع — أكّد الاستلام ({0})',esc(o.date))),'orders','fac'))}
   if(CAN.ops()){list('maint_issues').filter(i=>sc(i)&&issOver(i)).forEach(i=>A('bad','⏱ '+T('بلاغ صيانة تجاوز المهلة')+`: ${esc(tx(i,'equipment'))} — ${esc(bname(brOf(i)))} (${durH(issAge(i))})`,'ops','maint'));
     const inc=list('incidents').filter(i=>sc(i)&&i.status!=='مغلق').length;if(inc)A('warn','⚠️ '+T('{0} حادث مفتوح بانتظار المتابعة.',inc),'ops','inc')}
   const outT=list('tlog').filter(x=>sc(x)&&daysTo(x.date)>=-2).flatMap(x=>tEntries(S.tlog[x.id])).filter(t=>t.out&&!t.action);outT.forEach(t=>A('bad','🌡 '+T('قراءة حرارة خارج الحد')+`: ${esc(tx(S.equip[t.equipId]||{},'name')||'')} ${fmt0(t.temp)}° — ${esc(bname(brOf(t)))}`,'quality','alerts'));
   if(new Date().getHours()>=11)(br?[B(br)]:isAll()?cafes():[B(myBr())]).forEach(b=>{const eq=equipOf(b.id);if(eq.length&&tempsToday(b.id).length<eq.length)A('warn','🌡 '+T('لم تُسجَّل قراءات الحرارة كاملة اليوم')+' — '+esc(T(b.name)),'quality','today')});
   if(CAN.fin()){const y=addD(today(),-1);(br?[B(br)]:isAll()?cafes():[B(myBr())]).filter(b=>b.kind==='cafe'&&!saleOf(b.id,y)).forEach(b=>A('warn','📝 '+T('لم تُسجَّل مبيعات أمس')+' — '+esc(T(b.name)),'fin','sales'))}
-  if(CAN.inv()||R('manager')){const bl=br?[br]:isAll()?[]:[myBr()];bl.forEach(b=>{const n=lowItems(b).length;if(n)A('bad','🔴 '+T('{0} صنف وصل لحد إعادة الطلب',n)+' — '+esc(bname(b)),'inv','items')});
+  if(CAN.inv()){const bl=br?[br]:isAll()?[]:[myBr()];bl.forEach(b=>{const n=lowItems(b).length;if(n)A('bad','🔴 '+T('{0} صنف وصل لحد إعادة الطلب',n)+' — '+esc(bname(b)),'inv','items')});
     if(isAll()&&!br){const n=cafes().reduce((a,b)=>a+lowItems(b.id).length,0);if(n)A('bad','🔴 '+T('{0} صنف وصل لحد إعادة الطلب في الفروع',n),'inv','items')}}
   if(CAN.hrMgr()){const n=list('requests').filter(q=>sc(q)&&q.status===REQ_ST[0]).length;if(n)A('warn','🗂 '+T('{0} طلب إجازة أو سلفة بانتظار موافقة المدير.',n),'hr','req')}
   if(CAN.hr()){const n=list('requests').filter(q=>sc(q)&&q.status===REQ_ST[1]).length;if(n)A('warn','🗂 '+T('{0} طلب بانتظار اعتماد الموارد البشرية.',n),'hr','req')}
   docAlerts().forEach(a=>A(a.n<0?'bad':'warn','🪪 '+(a.n<0?T('{0}: انتهت {1} منذ {2} يوم',esc(sname(a.emp)),T(a.what),-a.n):T('{0}: تنتهي {1} بعد {2} يوم',esc(sname(a.emp)),T(a.what),a.n))+` (${a.date})`,'hr','docs'));
   if(CAN.tasks()){const n=dayTasks(today(),curBr()).filter(t=>t.done&&!t.verified).length;if(n)A('','✅ '+T('{0} مهمة أنجزها الموظفون وتنتظر تحققك.',n),'tasks','day')}
-  if(R('admin','finance'))supList().map(s=>[s,supBalance(s.name)]).filter(x=>x[1].alert).forEach(([s,b])=>A(b.alert,`${b.alert==='bad'?'🔴 '+T('متأخر عن السداد'):'🟡 '+T('يستحق قريباً')}: ${esc(s.name)} — ${fmt(b.bal)} (${esc(b.due)})`,'sup','list'));
+  if(CAN.approve())supList().map(s=>[s,supBalance(s.name)]).filter(x=>x[1].alert).forEach(([s,b])=>A(b.alert,`${b.alert==='bad'?'🔴 '+T('متأخر عن السداد'):'🟡 '+T('يستحق قريباً')}: ${esc(s.name)} — ${fmt(b.bal)} (${esc(b.due)})`,'sup','list'));
   if(CAN.mkt())list('occasions').filter(o=>{const n=daysTo(o.date);return n>=0&&n<=7}).forEach(o=>A('','📣 '+esc(tx(o,'name'))+' — '+(daysTo(o.date)===0?T('اليوم'):T('بعد {0} يوم',daysTo(o.date))),'mkt','cal'));
   return out}
 function community(){const d=today(),md=d.slice(5),me=S.me,br=myBr();let h='';
@@ -834,11 +897,11 @@ function taskRow(x,showWho){return`<label class="task ${x.done?'done':''}"><inpu
 function todoItems(){const me=S.me,d=today(),br=myBr(),items=[],h=new Date().getHours();const att=attOf(d,me.id)||{};
   const I=(ico,t,sub,done,act,lab,data='')=>items.push({ico,t,sub,done,act,lab,data});
   if(!me.noPayroll)I('🕘',att.in?T('سجّلت حضورك {0}',esc(att.in)):T('سجّل حضورك لبداية الدوام'),myShiftTxt()||'',!!att.in,att.in?'':'checkIn',T('تسجيل الحضور'));
-  if(br&&B(br).kind!=='hq'&&R('staff','manager','factory')){
+  if(br&&B(br).kind!=='hq'&&!isAll()){
     clFor(br,['فتح','نظافة','سلامة الغذاء','إغلاق']).filter(c=>c.type!=='إغلاق'||h>=15).forEach(c=>{const rec=ckRec(br,d,c.id)||{},n=lines(c.items).length;I(c.type==='سلامة الغذاء'?'🧼':c.type==='إغلاق'?'🔒':'☑',esc(tx(c,'title')),ofN(ckDone(rec).length,n),!!rec.complete,'goTab',T('افتح القائمة'),`data-v="${c.type==='سلامة الغذاء'?'quality':'ops'}" data-tb="${c.type==='سلامة الغذاء'?'today':'daily'}"`)});
     const eq=equipOf(br);if(eq.length){const sl=curSlot(),n=eq.filter(e=>tRec(br,d,e.id,sl)).length;I('🌡',T('قراءات الحرارة — {0}',T(sl)),ofN(n,eq.length),n>=eq.length,'goTab',T('سجّل الآن'),'data-v="quality" data-tb="today"')}
     list('orders').filter(o=>brOf(o)===br&&(o.kind==='factory'?['جاهزة','تم التسليم'].includes(o.status):o.status==='تم الطلب')).forEach(o=>I(o.kind==='factory'?'🧁':'📦',o.status==='جاهزة'?T('طلبيتك من المصنع جاهزة ({0})',esc(o.date)):T('استلم الطلبية وأكّد وصولها'),olines(o).slice(0,3).map(l=>lname(l,o)).join('، '),false,'viewOrder',T('عرض'),`data-id="${o.id}"`))}
-  if(R('factory')){const n=list('orders').filter(o=>o.kind==='factory'&&['جديد','قيد التجهيز'].includes(o.status||'جديد')).length;if(n)I('🧁',T('{0} طلبية للتجهيز',n),'',false,'goTab',T('عرض'),'data-v="factory" data-tb="in"')}
+  if(CAN.factory()&&role()!=='admin'){const n=list('orders').filter(o=>o.kind==='factory'&&['جديد','قيد التجهيز'].includes(o.status||'جديد')).length;if(n)I('🧁',T('{0} طلبية للتجهيز',n),'',false,'goTab',T('عرض'),'data-v="factory" data-tb="in"')}
   return items}
 function todoCard(){const me=S.me,d=today(),tt=dayTasks(d,myBr()).filter(myTask),its=todoItems(),mt=list('mkt_tasks').filter(t=>t.assignee===me.name&&t.status!=='منجزة'&&(!t.due||t.due<=d));
   if(!its.length&&!tt.length&&!mt.length)return'';const tot=its.length+tt.length,dn=its.filter(i=>i.done).length+tt.filter(t=>t.done).length,p=tot?Math.round(dn/tot*100):100;
@@ -848,9 +911,9 @@ function todoCard(){const me=S.me,d=today(),tt=dayTasks(d,myBr()).filter(myTask)
   ${tt.length?secs.map(sec=>{const it=tt.filter(x=>(L('sections').includes(x.section)?x.section:'أخرى')===sec).sort((a,b)=>a.done-b.done);return it.length?`<div class="sec"><h3>${esc(T(sec))}</h3><span class="muted" style="font-size:12.5px">${ofN(it.filter(x=>x.done).length,it.length)}</span></div>${it.map(x=>taskRow(x)).join('')}`:''}).join(''):''}
   ${mt.length?`<div class="sec"><h3>${T('مهام التسويق')}</h3></div>${mt.map(t=>`<div class="task"><div class="t"><b>${esc(tx(t,'title'))}</b><small>${esc(T(t.type||''))} ${t.due?'· '+esc(t.due):''}</small></div><select data-mstatus data-id="${t.id}" style="min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card2)">${MKT_ST.map(s=>`<option value="${s}" ${t.status===s?'selected':''}>${T(s)}</option>`).join('')}</select></div>`).join('')}`:''}
   ${!me.noPayroll&&attOf(d,me.id)?.in&&!attOf(d,me.id)?.out?`<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sm ghost" data-act="checkOut">${T('تسجيل الانصراف')}</button></div>`:''}</section>`}
-function quickActs(){const r=role();
-  const b=r==='factory'?[['goTab','🧁 '+T('طلبات الفروع'),'data-v="factory" data-tb="in"'],['fMove','+ '+T('تسجيل إنتاج'),'data-type="إنتاج"'],['goTab','🌡 '+T('تسجيل الحرارة'),'data-v="quality" data-tb="today"']]
-    :R('marketing')?[['newMt','+ '+T('مهمة تسويق أو تصميم'),''],['goTab','✨ '+T('أفكار وترندات'),'data-v="mkt" data-tb="ideas"']]
+function quickActs(){
+  const b=CAN.factory()&&!P('fin_view')?[['goTab','🧁 '+T('طلبات الفروع'),'data-v="factory" data-tb="in"'],['fMove','+ '+T('تسجيل إنتاج'),'data-type="إنتاج"'],['goTab','🌡 '+T('تسجيل الحرارة'),'data-v="quality" data-tb="today"']]
+    :CAN.mkt()&&!CAN.purchase()?[['newMt','+ '+T('مهمة تسويق أو تصميم'),''],['goTab','✨ '+T('أفكار وترندات'),'data-v="mkt" data-tb="ideas"']]
     :[['newMove','↙ '+T('سحب من المستودع'),'data-type="سحب للكوفي"'],['newOrder','+ '+T('طلبية'),''],['newIssue','🔧 '+T('بلاغ صيانة'),''],['newInc','⚠️ '+T('حادث أو شكوى'),'']];
   return`<div class="big">${b.map(([a,l,dd],i)=>`<button class="btn ${i?'ghost':''}" data-act="${a}" ${dd}>${l}</button>`).join('')}<button class="btn ghost" data-act="newReq">🗂 ${T('طلب إجازة أو سلفة')}</button></div>`}
 /* نبض التشغيل اليوم: نسب إنجاز سريعة */
@@ -872,9 +935,9 @@ function dashboard(){const m=S.month,br=curBr(),c=salesCalc(m,br),d=today();
   <div class="card"><div class="ch">${T('توزيع المبيعات حسب طريقة الدفع')}<small>${mname(m)}</small></div>${stack(pay)}</div></div>
   <h2>📍 ${T('نبض التشغيل اليوم')}</h2>${pulse(br)}`}
 function vHome(){const me=S.me,bb=BRANDS[myBrand()],br=curBr(),r=role();
-  const dash=R('admin','finance','ops','manager'),td=todoCard();
-  return`<div class="welcome"><div><div class="bn">${esc(T(bb.full))} · ${esc(isAll()?(br?bname(br):T('كل الفروع')):bname(myBr()))}</div><h1>${T('أهلاً {0}',esc(me.name))} 👋</h1><p class="sub">${dayName(today())} ${today()} — ${esc(T(bb.tag))}</p></div><div class="row">${dash?monthBox():''}${brBox()}</div></div>
-  ${td}${!R('admin','finance')?quickActs():''}${dash?dashboard():''}${(()=>{const c=community();return c?(dash?`<h2>🤝 ${T('أخبار الفريق')}</h2>`:'')+`<div class="grid2">${c}</div>`:''})()}${!dash?(()=>{const a=alerts();return a.length?`<h2>${T('تنبيهات')}</h2>`+a.join(''):''})():''}`}
+  const dash=P('fin_view'),td=todoCard();
+  return`${noticeBanners()}<div class="welcome"><div><div class="bn">${esc(T(bb.full))} · ${esc(isAll()?(br?bname(br):T('كل الفروع')):bname(myBr()))}</div><h1>${T('أهلاً {0}',esc(me.name))} 👋</h1><p class="sub">${dayName(today())} ${today()} — ${esc(T(bb.tag))}</p></div><div class="row">${dash?monthBox():''}${brBox()}</div></div>
+  ${td}${!CAN.approve()?quickActs():''}${dash?dashboard():''}${(()=>{const c=community();return c?(dash?`<h2>🤝 ${T('أخبار الفريق')}</h2>`:'')+`<div class="grid2">${c}</div>`:''})()}${!dash?(()=>{const a=alerts();return a.length?`<h2>${T('تنبيهات')}</h2>`+a.join(''):''})():''}`}
 async function setTask(id,data){if(id.startsWith('tp|')){const[,tp,br,d]=id.split('|');return merge('tday',tdayId(br,d),{br,date:d,t:{[tp]:data}})}const t=S.tasks[id];if(!t)return false;return save('tasks',id,{...t,...data})}
 async function toggleTask(id,v){await setTask(id,{done:v,doneBy:v?S.me.id:null,doneAt:v?Date.now():null,verified:false})}
 ACT.checkIn=async()=>{if(await setAtt(today(),S.me.id,{...(attOf(today(),S.me.id)||{}),status:'حاضر',in:hm()})){toast(T('سُجّل حضورك ✓ — هذه مهامك اليوم'));setTimeout(()=>$('#todo')?.scrollIntoView({behavior:'smooth',block:'start'}),300)}};
@@ -887,7 +950,7 @@ function vTasks(){
   const vis=x=>mg||isAll()||myTask(x);
   if(t.cur==='day'){const tt=dayTasks(d,curBr()).filter(vis),dn=tt.filter(x=>x.done).length,uv=tt.filter(x=>x.done&&!x.verified);
     const by={};tt.forEach(x=>{const k=(curBr()?'':bname(brOf(x))+' · ')+T(x.assignee||'—');(by[k]=by[k]||[]).push(x)});
-    body=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="monthbox"><label for="td">${T('اليوم')}</label><input id="td" type="date" value="${d}" data-taskdate></div><div class="row">${mg||R('marketing')?`<button class="btn" data-act="newTask">+ ${T('مهمة')}</button>`:''}${mg&&uv.length?`<button class="btn ghost" data-act="verifyAll" data-d="${d}">✓ ${T('تحقق من الكل ({0})',uv.length)}</button>`:''}<button class="btn ghost" data-act="expDay" data-d="${d}">${T('تصدير تقرير اليوم')}</button></div></div>
+    body=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="monthbox"><label for="td">${T('اليوم')}</label><input id="td" type="date" value="${d}" data-taskdate></div><div class="row">${mg||CAN.mkt()?`<button class="btn" data-act="newTask">+ ${T('مهمة')}</button>`:''}${mg&&uv.length?`<button class="btn ghost" data-act="verifyAll" data-d="${d}">✓ ${T('تحقق من الكل ({0})',uv.length)}</button>`:''}<button class="btn ghost" data-act="expDay" data-d="${d}">${T('تصدير تقرير اليوم')}</button></div></div>
     <div class="card" style="margin:10px 0"><div class="brow"><span>${T('الإنجاز')}</span><div class="bar"><i style="width:${tt.length?dn/tt.length*100:0}%"></i></div><b>${dn}/${tt.length}</b></div>${isAll()&&!curBr()?brs().map(b=>{const a=tt.filter(x=>brOf(x)===b.id),k=a.filter(x=>x.done).length;return a.length?`<div class="brow"><span>${esc(T(b.name))}</span><div class="bar"><i style="width:${k/a.length*100}%"></i></div><b>${k}/${a.length}</b></div>`:''}).join(''):''}</div>
     ${tt.length?Object.entries(by).sort().map(([who,it])=>`<div class="sec"><h3>👤 ${esc(who)}</h3><span class="muted">${it.filter(x=>x.done).length}/${it.length}</span></div>${it.sort((a,b)=>a.done-b.done).map(x=>`<div class="task ${x.done?'done':''}"><input type="checkbox" ${x.done?'checked':''} data-done="${x.id}"><div class="t"><b>${esc(tx(x,'title'))}</b><small>${esc(T(x.section||''))} ${x.tpl?pill(T('ثابتة')):''} ${x.missed?`<span class="pill warn">⚠ ${T('لم تُنجز أمس')}</span>`:''} ${x.carried?`<span class="pill warn">⚠ ${T('مرحّلة منذ {0}',esc(x.since))}</span>`:''} ${x.carriedTo?`<span class="pill bad">${T('رُحّلت')}</span>`:''} ${x.done?`✓ ${esc(sname(x.doneBy))} ${tm(x.doneAt)}`:''}</small></div>${mg&&x.done?(x.verified?pill(T('تم التحقق'),'ok'):`<button class="btn sm" data-act="verify" data-id="${x.id}">${T('تحقق')}</button>`):x.verified?pill(T('تم التحقق'),'ok'):''}${mg?`<button class="btn sm ghost" data-act="${x.tpl?'editTpl':'editTask'}" data-id="${x.tpl||x.id}">${T('تعديل')}</button>`:''}</div>`).join('')}`).join(''):empty(T('لا توجد مهام لهذا اليوم. المهام الثابتة تنزل تلقائياً أول ما يُفتح التطبيق في اليوم.'))}`}
   else if(t.cur==='rep'){const ds=Array.from({length:60},(_,i)=>addD(today(),-i)),by={};ds.forEach(x=>{const a=dayTasks(x,curBr()).filter(vis);if(a.length&&(x>=today()||a.some(y=>y.done)||!a.every(y=>y.tpl)))by[x]=a});ds.splice(0,ds.length,...Object.keys(by).sort().reverse());
@@ -922,7 +985,7 @@ function ordCard(o){const st=o.status||'جديد',ls=olines(o);
 const purFlow=os=>flow([{e:'📝',l:T('جديد'),n:os.filter(o=>(o.status||'جديد')==='جديد').length,hot:1},{e:'🚚',l:T('تم الطلب'),n:os.filter(o=>o.status==='تم الطلب').length,hot:1},{e:'📦',l:T('استُلمت هذا الشهر'),n:os.filter(o=>o.status==='تم الاستلام'&&ym(o.receivedAt)===ym(today())).length},{e:'✖️',l:T('مرفوض'),n:os.filter(o=>o.status==='مرفوض'&&ym(o.rejectedAt||o.date)===ym(today())).length}]);
 const facFlow=os=>flow([{e:'📝',l:T('جديد'),n:os.filter(o=>(o.status||'جديد')==='جديد').length,hot:1},{e:'👩‍🍳',l:T('قيد التجهيز'),n:os.filter(o=>o.status==='قيد التجهيز').length,hot:1},{e:'🧁',l:T('جاهزة'),n:os.filter(o=>o.status==='جاهزة').length,hot:1},{e:'🚚',l:T('تم التسليم'),n:os.filter(o=>o.status==='تم التسليم').length},{e:'✅',l:T('استُلمت هذا الشهر'),n:os.filter(o=>o.status==='تم الاستلام'&&ym(o.receivedAt||o.deliveredAt)===ym(today())).length}]);
 function vOrders(){
-  const all=list('orders').filter(o=>inScope(o)&&(R('staff')?o.by===S.me.id||!S.me.dept||o.dept===S.me.dept||brOf(o)===myBr():true)).sort((a,b)=>(b.at||0)-(a.at||0));
+  const all=list('orders').filter(o=>inScope(o)&&(!CAN.purchase()?o.by===S.me.id||!S.me.dept||o.dept===S.me.dept||brOf(o)===myBr():true)).sort((a,b)=>(b.at||0)-(a.at||0));
   const t=tabs('orders',[['pur','مشتريات من الموردين'],['fac','طلبيات المصنع (الحلويات والمنتجات)']]);let body='';
   const st=S.tab.ordSt||'open';
   const stT=`<div class="tabs" style="margin-top:-6px">${[['open','المفتوحة'],['done','المكتملة والمرفوضة']].map(([k,l])=>`<button data-act="tab" data-key="ordSt" data-v="${k}" class="${st===k?'on':''}">${T(l)}</button>`).join('')}</div>`;
@@ -962,7 +1025,7 @@ function orderSheet(kind,o,id){const keep={};if(S.osh&&S.osh.id===id&&S.osh.kind
     const extra=$('#oex')?.value.trim()||'';if(!lines.length&&!extra){toast(T('اكتب كمية صنف واحد على الأقل'));return}
     e.target.disabled=true;const doc={...(o.kind?o:{}),kind,br:S.osh.br,dept:$('#odp').value,urgency:$('#our').value,notes:$('#ont').value.trim(),extra,lines,status:o.status||'جديد',by:o.by||S.me.id,date:o.date||today(),at:o.at||Date.now(),i18n:null};
     doc.bm=doc.br+'_'+ym(doc.date);const r=await save('orders',id,doc);e.target.disabled=false;if(r){autoTr('orders',r);S.osh=null;closeModal();toast(kind==='factory'?T('أُرسلت الطلبية للمصنع ✓'):T('أُرسل الطلب للإدارة ✓'));render()}}}
-ACT.viewOrder=d=>{if(!S.orders[d.id])return;const o={...S.orders[d.id],id:d.id};const st=o.status||'جديد',ls=olines(o),fac=o.kind==='factory',mine=o.by===S.me.id||(brOf(o)===myBr()&&R('manager'));
+ACT.viewOrder=d=>{if(!S.orders[d.id])return;const o={...S.orders[d.id],id:d.id};const st=o.status||'جديد',ls=olines(o),fac=o.kind==='factory',mine=o.by===S.me.id||(brOf(o)===myBr()&&CAN.purchase());
   const btn=(a,l,c='')=>`<button class="btn ${c}" data-oa="${a}">${l}</button>`;let acts='';
   if(fac){if(CAN.factory()){if(st==='جديد')acts+=btn('قيد التجهيز','▶ '+T('ابدأ التجهيز'));if(st==='قيد التجهيز')acts+=btn('جاهزة','✓ '+T('الطلبية جاهزة'));if(['جاهزة','قيد التجهيز'].includes(st))acts+=btn('تم التسليم','🚚 '+T('تم التسليم للفرع'),'ghost');if(['جديد','قيد التجهيز'].includes(st))acts+=btn('مرفوض',T('رفض'),'danger')}
     if((brOf(o)===myBr()||isAll())&&st==='تم التسليم')acts+=btn('تم الاستلام','✓ '+T('تأكيد الاستلام'))}
@@ -1008,7 +1071,7 @@ function fQty(ref,id){const cur=fstock()[ref]?.[id];return{qty:Math.round(num(cu
 const FM_P=['إنتاج','تسليم لفرع','تالف','جرد'],FM_M=['وارد مواد','صرف للإنتاج','تالف','جرد'];
 function facAcc(br,m){const inv=list('orders').filter(o=>o.kind==='factory'&&brOf(o)===br&&o.total&&(!m||ym(o.deliveredAt)===m));const pays=list('transfers').filter(t=>brOf(t)===br&&t.type==='سداد للمصنع'&&t.status==='معتمد'&&(!m||ym(t.date)===m));
   const a=inv.reduce((s,o)=>s+num(o.total),0),p=pays.reduce((s,t)=>s+num(t.amount),0);return{inv,pays,a,p,bal:Math.round((a-p)*100)/100}}
-function vFactory(){const cf=CAN.factory(),t=tabs('factory',[['in','الطلبات الواردة'],cf&&['stock','الإنتاج والمخزون'],['prod','المنتجات والأسعار'],R('admin','finance','factory')&&['acc','مبيعات المصنع وحسابات الفروع']]);let body='';
+function vFactory(){const cf=CAN.factory(),t=tabs('factory',[['in','الطلبات الواردة'],cf&&['stock','الإنتاج والمخزون'],['prod','المنتجات والأسعار'],(P('fin_view')||CAN.factory())&&['acc','مبيعات المصنع وحسابات الفروع']]);let body='';
   const fo=list('orders').filter(o=>o.kind==='factory');
   if(t.cur==='in'){const cols=['جديد','قيد التجهيز','جاهزة','تم التسليم'];const need={};fo.filter(o=>['جديد','قيد التجهيز'].includes(o.status||'جديد')).forEach(o=>olines(o).forEach(l=>{if(l.pid)need[l.pid]=(need[l.pid]||0)+num(l.qty)}));
     body=facFlow(fo)+`<div class="kan">${cols.map(c=>{const a=fo.filter(o=>(o.status||'جديد')===c).sort((x,y)=>(x.urgency==='عاجل'?0:1)-(y.urgency==='عاجل'?0:1)||(x.at||0)-(y.at||0));return`<div><div class="sec" style="margin-top:0"><h3>${T(c==='تم التسليم'?'سُلّمت — بانتظار تأكيد الفرع':c)}</h3><span class="muted">${a.length}</span></div>${a.map(ordCard).join('')}</div>`}).join('')}</div>
@@ -1035,7 +1098,7 @@ function fMoveForm(type){const isP=['إنتاج','تسليم لفرع'].includes
   const rows=[...(!isM?list('fproducts').filter(p=>p.active!==false).map(p=>({id:'p:'+p.id,name:tx(p,'name'),sub:T('منتج')+(fQty('p',p.id).has?' · '+T('المتوفر {0}',fmt0(fQty('p',p.id).qty)):''),unit:p.unit})):[]),...(!isP?list('fmats').map(x=>({id:'m:'+x.id,name:tx(x,'name'),sub:T('مادة خام')+(fQty('m',x.id).has?' · '+T('المتوفر {0}',fmt0(fQty('m',x.id).qty)):''),unit:x.unit})):[])];
   if(!rows.length){toast(T('أضف المنتجات والمواد أولاً'));return}
   qtySheet({title:T(type),rows,label:type==='جرد'?T('الكمية الموجودة فعلياً'):T('الكمية'),onSave:(ls,date,notes)=>recordF({type,date,notes,lines:ls.map(l=>{const[ref,rid]=l.id.split(':');return{ref,rid,qty:l.qty}})})})}
-function viewLines(c,id){const v=S[c][id];if(!v)return;const ls=v.lines||[{itemId:v.itemId,ref:v.ref,rid:v.rid,qty:v.qty}],nm=l=>l.itemId?tx(S.inventory[l.itemId]||{name:v.itemName},'name'):tx(l.ref==='p'?S.fproducts[l.rid]:S.fmats[l.rid],'name');const can=!v.orderId&&(v.by===S.me.id||R('admin','ops','factory'));
+function viewLines(c,id){const v=S[c][id];if(!v)return;const ls=v.lines||[{itemId:v.itemId,ref:v.ref,rid:v.rid,qty:v.qty}],nm=l=>l.itemId?tx(S.inventory[l.itemId]||{name:v.itemName},'name'):tx(l.ref==='p'?S.fproducts[l.rid]:S.fmats[l.rid],'name');const can=!v.orderId&&(v.by===S.me.id||CAN.factory()||CAN.ops());
   sheet(`<h3>${esc(T(v.type))} — ${esc(v.date)}</h3><p class="muted" style="margin:0 0 8px">${esc(bname(v.br))} · ${esc(sname(v.by))}${v.notes?' · '+esc(tx(v,'notes')):''}</p>${tbl([T('الصنف'),[T('الكمية')]],ls.map(l=>`<tr><td>${esc(nm(l))}</td><td class="n">${fmt0(l.qty)}</td></tr>`),'mx')}<div class="row" style="margin-top:12px">${can?`<button class="btn danger" id="vdel">${T('حذف الحركة')}</button>`:''}<button class="btn ghost" data-close>${T('إغلاق')}</button></div>`);
   const b=$('#vdel');if(b)b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T('اضغط مرة ثانية للتأكيد');return}if(await(c==='moves'?undoMove(id):undoF(id))){closeModal();toast(T('تم الحذف'));render()}}}
 ACT.fMove=d=>ensure(['fproducts','fmats','fstock'],()=>fMoveForm(d.type));ACT.editFMove=d=>viewLines('fmoves',d.id);
@@ -1123,7 +1186,7 @@ ACT.newEquip=()=>equipForm({type:'ثلاجة'},null);ACT.editEquip=d=>equipForm(
 ACT.expQ=()=>{const br=brView(),m=S.month,eq=equipOf(br);saveXlsx(T('سجل التفتيش')+' - '+bname(br)+' - '+mname(m),[[T('الحرارة'),[[T('التاريخ'),T('الجهاز'),T('الحد المسموح'),T('الفترة'),T('القراءة'),T('خارج الحد'),T('الإجراء'),T('بواسطة')],...daysOf(m).flatMap(d=>eq.flatMap(e=>SLOTS.map(s=>{const r=tRec(br,d,e.id,s)||{};return[d,tx(e,'name'),fmt0(e.min)+' … '+fmt0(e.max),T(s),r.temp??'',r.out?'⚠':'',r.action||'',sname(r.by)]})))]],[T('سلامة الغذاء'),[[T('التاريخ'),T('القائمة'),T('البنود المنجزة'),T('مكتملة'),T('بواسطة')],...daysOf(m).flatMap(d=>clFor(br,['سلامة الغذاء','نظافة','فتح','إغلاق']).map(c=>{const r=ckRec(br,d,c.id)||{};return[d,tx(c,'title'),ckDone(r).length+'/'+lines(c.items).length,r.complete?'✓':'',sname(r.by)]}))]]])};
 
 /* ============ المالية ============ */
-function vFin(){const t=tabs('fin',[['sales','المبيعات اليومية'],['exp','المصروفات والمشتريات'],['trf','التحويلات والاعتماد'],['acc','كشوف حساب الفروع'],['cost','التكلفة والجرد'],['rep','التقارير والتصدير']]);let body='';const br=curBr(),m=S.month,d0=today();
+function vFin(){if(!P('fin_view'))return head(T('المالية'),'')+`<div class="banner">${T('هذا القسم يحتاج معه صلاحية «رؤية المبيعات والمصروفات والأرقام المالية» حتى تظهر الأرقام. يفعّلها المدير من الفريق ← جدول الصلاحيات.')}</div>`;const t=tabs('fin',[['sales','المبيعات اليومية'],['exp','المصروفات والمشتريات'],['trf','التحويلات والاعتماد'],['acc','كشوف حساب الفروع'],['cost','التكلفة والجرد'],['rep','التقارير والتصدير']]);let body='';const br=curBr(),m=S.month,d0=today();
   if(t.cur==='sales'){const c=salesCalc(m,br);
     const pts=daysOf(m).filter(d=>d<=d0).map(d=>({d,v:dayTotal(d,br)})),pay=[...PAY.map(([k,l],i)=>({l:T(l),v:c.byPay[k],c:SER[i]})),{l:T('تطبيقات التوصيل'),v:c.appsT,c:SER[5]}];
     body=`<div class="kpis">${kpiX(T('إجمالي الشهر'),fmt(c.gross),{main:1,sp:spark(pts.filter(p=>p.d<d0||p.v).map(p=>p.v),'#fff')})}${kpiX(T('متوسط الفاتورة'),c.tickets?fmt(c.avgTicket):'—',{sub:fmt0(c.tickets)+' '+T('فاتورة')})}${kpiX(T('أفضل يوم'),fmt(c.best))}${kpiX(T('تطبيقات التوصيل'),fmt(c.appsT),{sub:pct(c.appsT,c.gross)+'% '+T('من المبيعات')})}${kpiX(T('الضريبة المحصّلة'),fmt(vatOf(c.gross)))}</div>
@@ -1213,7 +1276,7 @@ function vHR(){const mg=CAN.hrMgr(),t=tabs('hr',[['att','الحضور والان
     if(!b)body=`<div class="row">${brBox(false,['cafe','factory','hq'])}</div>`+empty(T('اختر الفرع لعرض جدول الورديات.'));
     else{const doc=S.shifts[b+'_'+w]||{},days=Array.from({length:7},(_,i)=>addD(w,i)),sel='min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:2px 4px;font-size:13.5px';
       body=`<div class="row" style="margin-bottom:10px"><button class="btn sm ghost" data-act="wk" data-v="-7">→</button><b>${T('أسبوع {0}',w)}</b><button class="btn sm ghost" data-act="wk" data-v="7">←</button>${mg?`<button class="btn sm ghost" data-act="copyWeek">${T('انسخ الأسبوع السابق')}</button>`:''}</div>${tbl([T('الموظف'),...days.map(x=>dayName(x)+' '+x.slice(8))],staffOf(b).filter(s=>!s.noPayroll).map(s=>`<tr ${s.id===S.me.id?'style="background:var(--soft)"':''}><td><b>${esc(s.name)}</b></td>${days.map((x,i)=>{const v=doc.cells?.[s.id]?.[i]||'';return`<td>${mg?`<select data-shift data-br="${b}" data-w="${w}" data-emp="${s.id}" data-i="${i}" style="${sel}"><option value=""></option>${L('shifts').map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(T(o))}</option>`).join('')}</select>`:esc(T(v))}</td>`}).join('')}</tr>`),'mx')}`}}
-  else if(t.cur==='docs'){if(!S.claudeEdit)body=`<div class="banner">${T('هذا القسم للإدارة فقط.')}</div>`;else{const st=staffOf(br),dc=x=>{if(!x)return'—';const n=daysTo(x);return pill(x,n<0?'bad':n<=45?'warn':'ok')};
+  else if(t.cur==='docs'){if(!CAN.hr())body=`<div class="banner">${T('هذا القسم للإدارة فقط.')}</div>`;else{const st=staffOf(br),dc=x=>{if(!x)return'—';const n=daysTo(x);return pill(x,n<0?'bad':n<=45?'warn':'ok')};
     const all=st.map(s=>docRec(S.emp_docs[s.id]||{})),cnt=ty=>all.filter(x=>S.emp_docs[st[all.indexOf(x)].id]&&x.idType===ty).length,soon=docAlerts().length;
     body=`<div class="kpis" style="margin-bottom:14px">${ID_TYPES.map(ty=>kpiX(T(ty),cnt(ty))).join('')}${kpiX(T('تنتهي خلال 45 يوماً'),soon,{subc:'var(--bad)',sub:soon?T('راجع التنبيهات'):''})}</div>`+tbl([T('الموظف'),T('الفرع'),T('نوع الإثبات'),T('رقم الوثيقة'),T('تاريخ الانتهاء'),T('عقد أجير'),T('الشهادة الصحية'),T('الجواز'),T('العقد')],st.map((s,i)=>{const x=all[i];return`<tr class="click" data-act="editDocs" data-id="${s.id}"><td><b>${esc(s.name)}</b></td><td>${esc(bname(brOf(s)))}</td><td>${S.emp_docs[s.id]?pill(T(x.idType)):'—'}</td><td>${esc(x.idNo||'')}</td><td>${dc(x.idExp)}</td><td>${x.idType==='زيارة'?dc(x.ajeerExp):'—'}</td><td>${dc(x.healthExp)}</td><td>${dc(x.passportExp)}</td><td>${dc(x.contractExp)}</td></tr>`}))+`<p class="note">${T('ينبّهك التطبيق قبل انتهاء أي وثيقة بـ 45 يوماً.')}</p>`}}
   else{const m=ym(today()),e=S.eom[m],bd=allStaff().filter(s=>s.birth&&s.birth.slice(5,7)===m.slice(5)).sort((a,b)=>a.birth.slice(-2).localeCompare(b.birth.slice(-2)));
@@ -1245,14 +1308,15 @@ function newsForm(n,id){openForm({title:id?T('تعديل إعلان'):T('إعل�
 ACT.newNews=()=>newsForm({},null);ACT.editNews=d=>newsForm(S.news[d.id],d.id);
 
 /* ============ الفريق والرواتب والخصومات ============ */
-function vTeam(){const t=tabs('team',[['pay','الرواتب'],['adv','السلف'],['pen','الخصومات والجزاءات'],R('admin')&&['emp','الحسابات والصلاحيات']]);let body='';const br=curBr();
-  if(t.cur!=='emp'&&!S.claudeEdit)body=`<div class="banner">${T('الرواتب والسلف للإدارة والمالية فقط.')}</div>`;
+function vTeam(){const t=tabs('team',[['pay','الرواتب'],['adv','السلف'],['pen','الخصومات والجزاءات'],R('admin')&&['emp','الحسابات والصلاحيات'],R('admin')&&['perm','جدول الصلاحيات']]);let body='';const br=curBr();
+  if(t.cur==='perm')body=permMatrix(br);
+  else if(t.cur!=='emp'&&!S.claudeEdit)body=`<div class="banner">${T('هذا الجزء يحتاج صلاحية «الرواتب والسلف والخصومات». يفعّلها المدير من الفريق ← جدول الصلاحيات.')}</div>`;
   else if(t.cur==='pay'){const m=S.month,rows=payStaff(br).map(s=>({s,c:payCalc(s.id,m)})),tot=rows.reduce((a,r)=>a+r.c.net,0);
     body=`<div class="row" style="margin-bottom:10px">${monthBox()}</div><div class="kpis" style="margin-bottom:12px">${kpi(T('إجمالي صافي الرواتب'),fmt(tot),1)}${kpi(T('المصروف'),fmt(rows.filter(r=>r.c.paid).reduce((a,r)=>a+r.c.net,0)))}${kpi(T('المتبقي'),fmt(rows.filter(r=>!r.c.paid).reduce((a,r)=>a+r.c.net,0)))}</div>
     ${tbl([T('الموظف'),[T('الأساسي')],[T('الإضافي')],[T('التغطية')],[T('مكافآت')],[T('السلف')],[T('الغياب')],[T('التأخير')],[T('الجزاءات')],[T('أخرى')],[T('الصافي')],T('الحالة')],rows.map(({s,c})=>`<tr class="click" data-act="editPay" data-id="${s.id}"><td><b>${esc(s.name)}</b>${!br?`<br><small class="muted">${esc(bname(brOf(s)))}</small>`:''}</td><td class="n">${fmt(c.basic)}</td><td class="n">${c.ot?fmt0(c.ot)+' = '+fmt(c.otV):'—'}</td><td class="n">${c.cover?c.cover+' = '+fmt(c.coverV):'—'}</td><td class="n">${c.bonus?fmt(c.bonus):'—'}</td><td class="n">${c.adv?'−'+fmt(c.adv):'—'}</td><td class="n">${c.abs?c.abs+' = −'+fmt(c.absV):'—'}</td><td class="n">${c.late?c.late+(c.lateV?' = −'+fmt(c.lateV):''):'—'}</td><td class="n">${c.pen?'−'+fmt(c.pen):'—'}</td><td class="n">${c.other?'−'+fmt(c.other):'—'}</td><td class="n"><b>${fmt(c.net)}</b></td><td>${c.paid?pill(T('صُرف')+' '+esc(c.paidDate),'ok'):pill(T('لم يُصرف'),'warn')}</td></tr>`))}<p class="note">${T('اضغط على الموظف لتغيير راتب هذا الشهر يدوياً أو إضافة مكافأة أو خصم أو تعليمه كمصروف.')}</p>`}
   else if(t.cur==='adv'){const adv=list('advances').filter(a=>!br||brOf(S.staff[a.emp]||{})===br).sort((a,b)=>String(b.date).localeCompare(String(a.date)));body=`<div class="big"><button class="btn" data-act="newAdv">+ ${T('سلفة')}</button></div>`+(adv.length?tbl([T('الموظف'),T('النوع'),T('التاريخ'),[T('المبلغ')],[T('القسط')],[T('المتبقي')]],adv.map(a=>{const r=advRemaining(a);return`<tr class="click" data-act="editAdv" data-id="${a.id}"><td><b>${esc(sname(a.emp))}</b></td><td>${esc(T(a.type))}</td><td>${esc(a.date)}</td><td class="n">${fmt(a.amount)}</td><td class="n">${a.type==='طويلة'?fmt(a.inst):T('كاملة')}</td><td class="n"><b>${fmt(r)}</b> ${r<=0?pill(T('مسددة'),'ok'):''}</td></tr>`})):empty(T('لا توجد سلف.')))}
   else if(t.cur==='pen'){const ps=list('penalties').filter(p=>!br||brOf(S.staff[p.emp]||{})===br).sort((a,b)=>String(b.date).localeCompare(String(a.date)));body=`<div class="big"><button class="btn" data-act="newPen">+ ${T('خصم أو جزاء')}</button></div><p class="note" style="margin-top:0">${T('خصومات الغياب والتأخير تُحسب تلقائياً من الحضور. هنا تسجل الجزاءات الأخرى، وتُخصم من راتب شهرها.')}</p>`+(ps.length?tbl([T('التاريخ'),T('الموظف'),T('السبب'),[T('المبلغ')]],ps.map(p=>`<tr class="click" data-act="editPen" data-id="${p.id}"><td>${esc(p.date)}</td><td><b>${esc(sname(p.emp))}</b></td><td>${esc(p.reason||'')}</td><td class="n">${fmt(p.amount)}</td></tr>`)):empty(T('لا توجد خصومات.')))}
-  else body=`<div class="big"><button class="btn" data-act="newEmp">+ ${T('حساب جديد')}</button></div>${brs().map(b=>{const st=list('staff').filter(s=>brOf(s)===b.id).sort((a,c)=>(a.order??99)-(c.order??99));return st.length&&(!br||br===b.id)?`<h2>${esc(T(b.name))}</h2>`+tbl([T('الاسم'),T('الوظيفة'),T('القسم'),T('الصلاحية'),[T('الراتب')]],st.map(s=>{const h=S.hr[s.id]||{};return`<tr class="click" data-act="editEmp" data-id="${s.id}"><td><b>${esc(s.name)}</b>${s.active===false?' '+pill(T('غير نشط')):''}${s.authEmail?'':' '+pill(T('بلا رمز'),'warn')}</td><td>${esc(T(s.role||''))}</td><td>${esc(T(s.dept||''))}</td><td>${pill(roleName(s.access||'staff'),s.access==='admin'?'ok':'')}</td><td class="n">${S.claudeEdit&&!s.noPayroll?fmt(h.salary):'—'}</td></tr>`})):''}).join('')}`;
+  else body=`<div class="big"><button class="btn" data-act="newEmp">+ ${T('حساب جديد')}</button></div>${brs().map(b=>{const st=list('staff').filter(s=>brOf(s)===b.id).sort((a,c)=>(a.order??99)-(c.order??99));return st.length&&(!br||br===b.id)?`<h2>${esc(T(b.name))}</h2>`+tbl([T('الاسم'),T('الوظيفة'),T('القسم'),T('الصلاحية'),[T('الراتب')]],st.map(s=>{const h=S.hr[s.id]||{};return`<tr class="click" data-act="editEmp" data-id="${s.id}"><td><b>${esc(s.name)}</b>${s.active===false?' '+pill(T('غير نشط')):''}${s.authEmail?'':' '+pill(T('بلا رمز'),'warn')}</td><td>${esc(T(s.role||''))}</td><td>${esc(T(s.dept||''))}</td><td>${pill(roleName(s.access||'staff'),s.access==='admin'?'ok':'')}${permCustom(s)?' '+pill(T('مخصصة'),'warn'):''}<br><small class="muted">${T('{0} صلاحية',permsOf(s).length)}</small></td><td class="n">${S.claudeEdit&&!s.noPayroll?fmt(h.salary):'—'}</td></tr>`})):''}).join('')}`;
   return head(T('الفريق والرواتب والخصومات'),'',brBox(true,['cafe','factory','hq']))+t.html+body}
 ACT.editPay=d=>{const m=S.month,id=d.id,p=S.payroll[m+'_'+id]||{},c=payCalc(id,m);openForm({title:T('راتب {0}',c.name)+' — '+mname(m),fields:[{k:'override',label:T('الراتب الأساسي لهذا الشهر (فارغ = {0})',fmt(num(S.hr[id]?.salary))),type:'number',value:p.override},{type:'row',items:[{k:'bonus',label:T('مكافآت / بدلات'),type:'number',value:p.bonus},{k:'other',label:T('خصومات أخرى'),type:'number',value:p.other}]},{type:'row',items:[{k:'paid',label:T('تم صرف الراتب'),type:'check',value:p.paid},{k:'paidDate',label:T('تاريخ الصرف'),type:'date',value:p.paidDate||''}]},{k:'notes',label:T('ملاحظات'),type:'textarea',value:p.notes}],
   onSave:o=>{if(o.paid&&!o.paidDate)o.paidDate=today();if(!o.paid)o.paidDate='';return save('payroll',m+'_'+id,{...o,month:m,emp:id})}})};
@@ -1262,16 +1326,107 @@ function penForm(p,id){openForm({title:id?T('تعديل خصم'):T('خصم أو 
 ACT.newPen=()=>penForm({},null);ACT.editPen=d=>penForm(S.penalties[d.id],d.id);
 function empForm(s,h,id){const pr=s.perms||{};openForm({title:id?T('تعديل حساب'):T('حساب جديد'),fields:[{type:'row',items:[{k:'name',label:T('الاسم'),value:s.name,req:1},{k:'role',label:T('المسمى الوظيفي'),value:s.role}]},
   {type:'row',items:[{k:'br',label:T('الفرع'),type:'select',options:brOpts(['cafe','factory','hq']),value:s.br||curBr()||'nsq'},{k:'dept',label:T('القسم'),type:'select',options:L('depts'),value:s.dept}]},
-  {k:'access',label:T('الصلاحية'),type:'select',options:ROLES.map(([k,l])=>[k,T(l)]),value:s.access||'staff'},
   {k:'pin',label:s.authEmail?T('رمز دخول جديد (فارغ = بدون تغيير)'):T('رمز الدخول (4 أرقام)'),type:'tel',ph:'••••'},
-  {k:'extra',label:T('أقسام إضافية يراها (فوق صلاحيته)'),type:'checks',options:NAV.filter(n=>n[0]!=='ctrl').map(([k,l])=>[k,T(l)]),value:pr.extra||(pr.mkt?['mkt']:[])},
+  {k:'access',label:T('الدور (قالب صلاحيات جاهز)'),type:'select',options:ROLES.map(([k,l])=>[k,T(l)]),value:s.access||'staff'},
+  {type:'note',html:T('اختيار الدور يعبّي الصلاحيات المعتادة له، وبعدها أضف أو أزل أي صلاحية بالضغط عليها. الإدارة لها كل الصلاحيات دائماً. ملاحظة: قسم المالية يحتاج معه «رؤية المبيعات والمصروفات» حتى تظهر الأرقام، وقسم الرواتب يحتاج «الرواتب والسلف والخصومات».')},
+  {k:'pv',label:T('الأقسام اللي يشوفها'),type:'checks',options:PERM_SECTIONS.map(k=>['v_'+k,permLabel('v_'+k)]),value:permsOf(s)},
+  {k:'pa',label:T('الصلاحيات'),type:'checks',options:PERM_ACTS.map(([k])=>[k,permLabel(k)]),value:permsOf(s)},
   {type:'row',items:[{k:'birth',label:T('تاريخ الميلاد'),type:'date',value:s.birth},{k:'joined',label:T('تاريخ المباشرة'),type:'date',value:s.joined||h.start}]},
   ...(S.claudeEdit?[{type:'row',items:[{k:'salary',label:T('الراتب الأساسي'),type:'number',value:h.salary},{k:'coverRate',label:T('قيمة يوم التغطية'),type:'number',value:h.coverRate}]},{type:'row',items:[{k:'hrs',label:T('ساعات الدوام العادي'),type:'number',value:h.hrs??10},{k:'hrsW',label:T('ساعات الخميس والجمعة'),type:'number',value:h.hrsW??12}]},{type:'row',items:[{k:'otRate',label:T('سعر ساعة الإضافي (فارغ = تلقائي)'),type:'number',value:h.otRate},{k:'phone',label:T('الجوال'),type:'tel',value:h.phone}]}]:[]),
   {type:'row',items:[{k:'active',label:T('نشط'),type:'check',value:s.active!==false},{k:'noPayroll',label:T('خارج الرواتب والحضور (مثل المالك)'),type:'check',value:s.noPayroll}]}],
   onSave:async o=>{if(o.pin&&!/^\d{4}$/.test(o.pin)){toast(T('الرمز 4 أرقام فقط'));return false}if(id===S.me.id&&o.access!=='admin'){toast(T('لا يمكنك إزالة صلاحياتك عن حسابك'));return false}const nid=id||('e'+Date.now().toString(36));
-    const doc={...s,name:o.name,role:o.role,br:o.br,dept:o.dept,active:o.active,order:s.order??allStaff().length+1,access:o.access,noPayroll:o.noPayroll,birth:o.birth,joined:o.joined,perms:{...pr,extra:o.extra,mkt:o.extra.includes('mkt')||(o.access==='marketing')},authEmail:s.authEmail||null,authUid:s.authUid||null};delete doc.pinHash;
+    const doc={...s,name:o.name,role:o.role,br:o.br,dept:o.dept,active:o.active,order:s.order??allStaff().length+1,access:o.access,noPayroll:o.noPayroll,birth:o.birth,joined:o.joined,pl:o.access==='admin'?null:[...new Set([...(o.pv||[]),...(o.pa||[])])],authEmail:s.authEmail||null,authUid:s.authUid||null};delete doc.pinHash;delete doc.perms;
     if(!await save('staff',nid,doc))return false;if(o.pin){try{await setStaffPin(nid,o.pin);toast(T('تم حفظ رمز الدخول ✓'))}catch(e){toast(T('تعذر حفظ الرمز')+' ('+String(e?.code||'')+')');return false}}if(S.claudeEdit)return save('hr',nid,{salary:o.salary,coverRate:o.coverRate,hrs:o.hrs,hrsW:o.hrsW,otRate:o.otRate,phone:o.phone,start:o.joined});return nid},onDelete:id&&id!==S.me.id?()=>del('staff',id):null})}
-ACT.newEmp=()=>empForm({},{},null);ACT.editEmp=d=>empForm(S.staff[d.id],S.hr[d.id]||{},d.id);
+ACT.newEmp=()=>{empForm({},{},null);bindPermForm()};ACT.editEmp=d=>{empForm(S.staff[d.id],S.hr[d.id]||{},d.id);bindPermForm()};
+function bindPermForm(){const fr=$('#frm');if(!fr)return;const acc=fr.querySelector('[data-k="access"]');if(!acc)return;
+  const sync=reset=>{const r=acc.value,adm=r==='admin',d=defPerms(r);fr.querySelectorAll('[data-ck="pv"],[data-ck="pa"]').forEach(cb=>{if(reset||adm)cb.checked=adm||d.includes(cb.value);cb.disabled=adm})};
+  acc.addEventListener('change',()=>sync(true));sync(false)}
+
+/* ============ الصلاحيات: جدول كامل لكل الموظفين ============ */
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+const permCustom=s=>(s.access||'staff')!=='admin'&&Array.isArray(s.pl)&&!sameSet(s.pl,defPerms(s.access||'staff'));
+let _migDone=false;
+/* أول دخول للإدارة: يثبّت صلاحيات كل موظف في حسابه حتى تطابق حماية قاعدة البيانات ما يظهر في التطبيق */
+function migratePerms(){if(_migDone||!S.me||role()!=='admin'||!S.loaded.staff)return;_migDone=true;
+  list('staff').filter(s=>(s.access||'staff')!=='admin'&&!Array.isArray(s.pl)).forEach(s=>patch('staff',s.id,{pl:permsOf(s)}))}
+function permMatrix(br){const st=list('staff').filter(s=>s.active!==false&&(!br||brOf(s)===br)).sort((a,b)=>(brs().findIndex(x=>x.id===brOf(a))-brs().findIndex(x=>x.id===brOf(b)))||(a.order??99)-(b.order??99));
+  if(!st.length)return empty(T('لا يوجد موظفون.'));
+  const secs=PERM_SECTIONS.map(k=>'v_'+k),acts=PERM_ACTS.map(a=>a[0]);
+  const th=k=>`<th class="pmh" title="${esc(permLabel(k))}">${esc(permShort(k))}</th>`;
+  return`<p class="note" style="margin-top:0">${T('علّم أو أزل أي صلاحية لأي موظف، ويُحفظ التغيير فوراً ويطبّق عليه مباشرة. حسابات الإدارة لها كل الصلاحيات دائماً. لتغيير الدور كاملاً افتح الحساب من تبويب الحسابات والصلاحيات.')}</p>
+  <div class="tw pmx"><table><thead><tr><th rowspan="2" class="pmn">${T('الموظف')}</th><th colspan="${secs.length}" class="pmg">${T('الأقسام اللي يشوفها')}</th><th colspan="${acts.length}" class="pmg">${T('الصلاحيات')}</th></tr><tr>${secs.map(th).join('')}${acts.map(th).join('')}</tr></thead>
+  <tbody>${st.map(s=>{const adm=(s.access||'staff')==='admin',pl=permsOf(s);return`<tr><td class="pmn"><b>${esc(s.name)}</b><br><small class="muted">${esc(bname(brOf(s)))} · ${esc(roleName(s.access||'staff'))}</small>${permCustom(s)?' '+pill(T('مخصصة'),'warn'):''}</td>${[...secs,...acts].map(k=>`<td class="pmc"><input type="checkbox" data-pm="${esc(s.id)}|${k}" ${adm||pl.includes(k)?'checked':''} ${adm?'disabled':''} aria-label="${esc(s.name+' — '+permLabel(k))}"></td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
+async function togglePerm(el){const[id,k]=el.dataset.pm.split('|'),s=S.staff[id];if(!s||(s.access||'staff')==='admin'){render();return}
+  const cur=new Set(permsOf(s));el.checked?cur.add(k):cur.delete(k);const pl=PERM_ALL.filter(x=>cur.has(x));
+  if(await patch('staff',id,{pl}))toast((el.checked?T('أُضيفت'):T('أُزيلت'))+': '+permLabel(k)+' — '+s.name);else{toast(T('تعذر الحفظ، حاول مرة أخرى'));render()}}
+
+/* ============ الإشعارات ============ */
+const NLEVELS=[['info','عادي','ℹ️'],['important','مهم','📣'],['urgent','عاجل','🚨']];
+const lvl=k=>NLEVELS.find(x=>x[0]===k)||NLEVELS[0];
+const lvlRank=k=>NLEVELS.findIndex(x=>x[0]===k);
+const nState=n=>{const t=Date.now();return n.ended?'ended':n.from&&n.from>t?'scheduled':n.to&&n.to<t?'ended':'active'};
+const nForStaff=(n,s)=>{if(!s)return false;const tg=n.target;return!tg||tg==='all'||(Array.isArray(tg)&&tg.includes(brOf(s)))};
+const nRead=(n,id)=>!!(n.reads&&n.reads[id||S.me?.id]);
+const myNotices=()=>list('notices').filter(n=>nState(n)==='active'&&nForStaff(n,S.me)).sort((a,b)=>(lvlRank(b.level)-lvlRank(a.level))||(b.at||0)-(a.at||0));
+const nTargetTxt=n=>!n.target||n.target==='all'?T('الجميع'):n.target.map(b=>bname(b)).join('، ');
+const nAudience=n=>list('staff').filter(s=>s.active!==false&&nForStaff(n,s));
+const dtTxt=ts=>{if(!ts)return'';const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const nBody=t=>esc(t||'').replace(/\n/g,'<br>');
+function noticeBanners(){const ns=myNotices();if(!ns.length)return'';
+  return`<div class="notices">${ns.map(n=>{const[k,l,i]=lvl(n.level),rd=nRead(n);return`<div class="notice n-${k}${rd?' read':''}">
+    <div class="nh"><span class="ni">${i}</span><div class="nt"><b>${esc(n.title)}</b><small>${esc(T(l))} · ${T('من')} ${esc(n.byName||sname(n.by)||'')}${n.to?' · '+T('حتى {0}',dtTxt(n.to).slice(0,10)):''}</small></div>
+    ${rd?`<span class="pill ok">✓ ${T('قرأته')}</span>`:`<button class="btn" data-act="nRead" data-id="${esc(n.id)}">✓ ${T('تم الاطلاع')}</button>`}</div>
+    ${n.body?`<div class="nb">${nBody(n.body)}</div>`:''}</div>`}).join('')}</div>`}
+ACT.nRead=async d=>{if(await merge('notices',d.id,{reads:{[S.me.id]:Date.now()}})){closeModal();toast(T('شكراً ✓'))}};
+/* الإشعار العاجل يظهر في نافذة أول ما يفتح الموظف التطبيق */
+function maybeUrgent(){if($('#modal').classList.contains('on'))return;const n=myNotices().find(x=>x.level==='urgent'&&!nRead(x));if(!n||S._urgShown===n.id)return;S._urgShown=n.id;
+  sheet(`<div class="notice n-urgent" style="margin:0"><div class="nh"><span class="ni">🚨</span><div class="nt"><b>${esc(n.title)}</b><small>${T('عاجل')} · ${T('من')} ${esc(n.byName||sname(n.by)||'')}</small></div></div>${n.body?`<div class="nb">${nBody(n.body)}</div>`:''}</div>
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="nRead" data-id="${esc(n.id)}">✓ ${T('تم الاطلاع')}</button><button class="btn ghost" data-close>${T('لاحقاً')}</button></div>`)}
+function vNotify(){const can=CAN.notify(),t=tabs('notify',[['active','نشطة'],['sched','مجدولة'],['ended','منتهية']]);
+  const st={active:'active',sched:'scheduled',ended:'ended'}[t.cur]||'active';
+  const ns=list('notices').filter(n=>nState(n)===st).sort((a,b)=>(b.at||0)-(a.at||0));
+  const card=n=>{const[k,l,i]=lvl(n.level),aud=nAudience(n),rc=aud.filter(s=>nRead(n,s.id)).length;return`<div class="notice n-${k}" style="cursor:pointer" data-act="nView" data-id="${esc(n.id)}">
+    <div class="nh"><span class="ni">${i}</span><div class="nt"><b>${esc(n.title)}</b><small>${esc(T(l))} · ${T('إلى')}: ${esc(nTargetTxt(n))} · ${T('من')} ${esc(n.byName||sname(n.by)||'')}</small><small>${dtTxt(n.from||n.at)} ← ${n.to?dtTxt(n.to):T('بدون انتهاء')}</small></div>
+    <span class="pill ${rc>=aud.length&&aud.length?'ok':''}">👁 ${ofN(rc,aud.length)}</span></div>${n.body?`<div class="nb">${nBody(n.body)}</div>`:''}</div>`};
+  return head(T('الإشعارات'),T('أرسل إشعاراً لكل الفروع أو لفروع محددة، ويظهر لكل موظف في صفحته الرئيسية طوال المدة اللي تحددها'),'')+
+   (can?`<div class="big"><button class="btn" data-act="newNotice">+ ${T('إشعار جديد')}</button></div>`:'')+t.html+
+   (ns.length?ns.map(card).join(''):empty(t.cur==='active'?T('لا توجد إشعارات نشطة الآن.'):t.cur==='sched'?T('لا توجد إشعارات مجدولة.'):T('لا توجد إشعارات منتهية.')))}
+const DUR=[['1','يوم واحد'],['3','3 أيام'],['7','أسبوع'],['14','أسبوعين'],['30','شهر'],['custom','حتى تاريخ أحدده'],['0','بدون انتهاء (حتى أوقفه)']];
+function noticeForm(n,id){const tg=n.target&&n.target!=='all'?'br':'all';
+  openForm({title:id?T('تعديل إشعار'):T('إشعار جديد'),fields:[
+   {k:'title',label:T('العنوان'),value:n.title,req:1,ph:T('مثال: تغيير وقت الدوام يوم الجمعة')},
+   {k:'body',label:T('نص الإشعار'),type:'textarea',rows:4,value:n.body},
+   {type:'row',items:[{k:'level',label:T('الأهمية'),type:'select',options:NLEVELS.map(([k,l,i])=>[k,i+' '+T(l)]),value:n.level||'info'},{k:'tgt',label:T('إلى'),type:'select',options:[['all',T('الجميع')],['br',T('فروع محددة')]],value:tg}]},
+   {k:'brs',label:T('اختر الفروع'),type:'checks',options:brOpts(['cafe','factory','hq']),value:Array.isArray(n.target)?n.target:[],show:['tgt','br']},
+   {type:'row',items:[{k:'start',label:T('يبدأ الظهور'),type:'date',value:n.from?dtTxt(n.from).slice(0,10):today()},{k:'dur',label:T('مدة العرض'),type:'select',options:DUR.map(([k,l])=>[k,T(l)]),value:id?(n.to?'custom':'0'):'3'}]},
+   {k:'until',label:T('يظهر حتى تاريخ'),type:'date',value:n.to?dtTxt(n.to).slice(0,10):addD(today(),7),show:['dur','custom']},
+   {type:'note',html:T('الإشعار العاجل يطلع للموظف في نافذة أول ما يفتح التطبيق، والباقي يظهر أعلى صفحته الرئيسية. وتقدر تشوف مين اطّلع عليه.')}],
+   saveLabel:id?T('حفظ'):T('إرسال الإشعار'),
+   onSave:async o=>{if(o.tgt==='br'&&!(o.brs||[]).length){toast(T('اختر فرعاً واحداً على الأقل'));return false}
+     const now=Date.now(),sd=new Date(o.start+'T00:00:00').getTime(),from=!o.start||o.start<=today()?(n.from&&id?Math.min(n.from,now):now):sd;
+     let to=null;if(o.dur==='custom'){if(!o.until){toast(T('حدد تاريخ الانتهاء'));return false}to=new Date(o.until+'T23:59:59').getTime();if(to<from){toast(T('تاريخ الانتهاء قبل البداية'));return false}}else if(num(o.dur)>0)to=from+num(o.dur)*864e5;
+     const doc={title:o.title,body:o.body||'',level:o.level,target:o.tgt==='all'?'all':o.brs,from,to,ended:false,by:n.by||S.me.id,byName:n.byName||S.me.name,at:n.at||now,reads:n.reads||{}};
+     return save('notices',id,doc)},
+   onDelete:id?()=>del('notices',id):null})}
+ACT.newNotice=()=>noticeForm({},null);
+ACT.nView=d=>{const n=S.notices[d.id];if(!n)return;const aud=nAudience(n),rd=aud.filter(s=>nRead(n,s.id)),nr=aud.filter(s=>!nRead(n,s.id)),can=CAN.notify(),act=nState(n)==='active';
+  sheet(`<h3>${lvl(n.level)[2]} ${esc(n.title)}</h3>${n.body?`<div class="nb" style="margin-bottom:10px">${nBody(n.body)}</div>`:''}
+   <p class="muted" style="margin:0 0 10px">${T('إلى')}: ${esc(nTargetTxt(n))} · ${dtTxt(n.from||n.at)} ← ${n.to?dtTxt(n.to):T('بدون انتهاء')}</p>
+   <h4>✓ ${T('اطّلع عليه')} (${rd.length})</h4><p>${rd.map(s=>`<span class="pill ok" style="margin:2px">${esc(s.name)}</span>`).join('')||'—'}</p>
+   <h4>⏳ ${T('لم يطّلع بعد')} (${nr.length})</h4><p>${nr.map(s=>`<span class="pill" style="margin:2px">${esc(s.name)} · ${esc(bname(brOf(s)))}</span>`).join('')||'—'}</p>
+   <div class="row" style="margin-top:14px">${can?`<button class="btn ghost" data-act="nEdit" data-id="${esc(n.id)}">${T('تعديل')}</button>${act?`<button class="btn ghost" data-act="nEnd" data-id="${esc(n.id)}">⏹ ${T('إيقاف الآن')}</button>`:''}`:''}<button class="btn ghost" data-close>${T('إغلاق')}</button></div>`)};
+ACT.nEdit=d=>{const n=S.notices[d.id];if(n)noticeForm(n,d.id)};
+ACT.nEnd=async d=>{if(await patch('notices',d.id,{ended:true,to:Date.now()})){closeModal();toast(T('أُوقف الإشعار'));render()}};
+
+/* ============ تثبيت التطبيق على الآيفون ============ */
+GACT.iosHelp=()=>sheet(`<h3>📲 ${T('تثبيت ترافليانو على الآيفون')}</h3><ol class="steps">
+ <li>${T('افتح هذا الرابط في Safari (مو من داخل واتساب).')}</li>
+ <li>${T('اضغط النقاط الثلاث ••• جنب شريط العنوان، ثم «مشاركة».')}</li>
+ <li>${T('انزل في القائمة واختر «إضافة إلى الشاشة الرئيسية».')}</li>
+ <li>${T('خلّ «فتح كتطبيق ويب» مفعّلاً، واضغط «إضافة».')}</li></ol>
+ <p class="muted">${T('بعدها تلقى أيقونة ترافليانو (فنجان قهوة) في شاشة جوالك.')}</p><button class="btn" data-close style="width:100%">${T('تمام')}</button>`);
+/* أزرار الإجراءات داخل النوافذ المنبثقة */
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;(ACT[b.dataset.act]||(()=>{}))(b.dataset,b)});
 
 /* ============ المخزون والمستودع ============ */
 function vInv(){const br=curBr(),t=tabs('inv',[['items','الأصناف والرصيد'],['moves','سجل الحركة']]);let body='';const ci=CAN.inv();
@@ -1315,7 +1470,7 @@ const brTag=b=>b&&b!=='all'?pill(T(b==='nsq'?'نسق':'رتوه')):'';
 function vMkt(){const t=tabs('mkt',[['today','اليوم'],['ideas','أفكار وترندات'],['cal','تقويم المناسبات'],['tasks','مهام التسويق والتصميم'],['camp','الحملات']]);const d=today();let body='';const cm=CAN.mkt();
   const ideas=list('mkt_ideas').sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
   const occ=list('occasions').sort((a,b)=>a.date.localeCompare(b.date));const up=occ.filter(o=>daysTo(o.date)>=0);
-  const mt=list('mkt_tasks').filter(x=>cm||x.assignee===S.me.name||R('manager'));
+  const mt=list('mkt_tasks').filter(x=>cm||x.assignee===S.me.name||CAN.tasks());
   const ideaCard=i=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(tx(i,'title'))}</b><span class="row">${brTag(i.brand)}${pill(T(i.type||'فكرة'),i.type==='ترند'?'warn':'')}</span></div><p style="margin:6px 0;font-size:14.5px;white-space:pre-line">${esc(tx(i,'body'))}</p><div class="row muted" style="font-size:12.5px">${esc(i.date||'')}${/^https:\/\//.test(i.url||'')?` · <a href="${esc(i.url)}" target="_blank" rel="noopener" style="color:var(--brand)">${T('المصدر ↗')}</a>`:''}</div>${cm?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="ideaTask" data-id="${i.id}">+ ${T('حوّلها لمهمة')}</button><button class="btn sm danger" data-act="delIdea" data-id="${i.id}">${T('حذف')}</button></div>`:''}</div>`;
   const occRow=o=>{const n=daysTo(o.date),dt0=pd(o.date);return`<div class="card occ" style="margin-bottom:8px"><div class="d"><b>${dt0.getDate()}</b><span>${T(MN[dt0.getMonth()])}</span></div><div><b>${esc(tx(o,'name'))}</b> ${pill(T(o.type||''),o.type==='وطني'?'ok':o.type==='ديني'?'warn':'')}<div class="muted" style="font-size:13.5px">${esc(tx(o,'idea'))}</div></div><div style="text-align:center">${n===0?pill(T('اليوم'),'bad'):n>0?`<b>${n}</b><div class="muted" style="font-size:11px">${T('يوم')}</div>`:''}${cm?`<div><button class="btn sm ghost" data-act="editOcc" data-id="${o.id}" style="margin-top:4px">${T('تعديل')}</button></div>`:''}</div></div>`};
   const mtCard=x=>`<div class="card" data-act="editMt" data-id="${x.id}"><b>${esc(tx(x,'title'))}</b> ${brTag(x.brand)}<div class="muted" style="font-size:13px">${esc(T(x.type||''))}${x.platform?' · '+esc(T(x.platform)):''}${x.assignee?' · 👤 '+esc(x.assignee):''}${x.due?' · '+esc(x.due):''}${x.due&&x.due<d&&x.status!=='منجزة'?' '+pill(T('متأخرة'),'bad'):''}</div></div>`;
@@ -1334,7 +1489,7 @@ function mtForm(x,id){openForm({title:id?T('تعديل مهمة تسويق'):T('
   {type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:BRSEL.map(([k,l])=>[k,T(l)]),value:x.brand||'all'},{k:'assignee',label:T('المسؤول'),type:'select',options:['',...allStaff().map(s=>s.name)],value:x.assignee}]},{type:'row',items:[{k:'due',label:T('الموعد'),type:'date',value:x.due||today()},{k:'status',label:T('الحالة'),type:'select',options:MKT_ST,value:x.status||'لم تبدأ'}]},{k:'notes',label:T('تفاصيل وملاحظات'),type:'textarea',rows:3,value:x.notes}],
   onSave:async o=>{const r=await save('mkt_tasks',id,{...x,...o,i18n:null,created:x.created||Date.now()});if(r)autoTr('mkt_tasks',r);return r},onDelete:id&&CAN.mkt()?()=>del('mkt_tasks',id):null})}
 ACT.newMt=()=>mtForm({},null);ACT.editMt=d=>mtForm(S.mkt_tasks[d.id],d.id);
-ACT.ideaTask=d=>{const i=S.mkt_ideas[d.id];mtForm({title:i.title,notes:i.body,type:'تسويق',brand:i.brand,assignee:allStaff().find(s=>s.perms?.mkt||s.access==='marketing')?.name||''},null)};
+ACT.ideaTask=d=>{const i=S.mkt_ideas[d.id];mtForm({title:i.title,notes:i.body,type:'تسويق',brand:i.brand,assignee:allStaff().find(s=>s.access!=='admin'&&permsOf(s).includes('mkt_manage'))?.name||''},null)};
 ACT.delIdea=d=>del('mkt_ideas',d.id);
 ACT.newIdea=()=>openForm({title:T('فكرة جديدة'),fields:[{k:'title',label:T('العنوان'),req:1},{type:'row',items:[{k:'type',label:T('النوع'),type:'select',options:['فكرة','ترند','عرض']},{k:'brand',label:T('العلامة'),type:'select',options:BRSEL.map(([k,l])=>[k,T(l)])}]},{k:'body',label:T('التفاصيل'),type:'textarea',rows:4}],onSave:async o=>{const r=await save('mkt_ideas',null,{...o,date:today(),at:Date.now()});if(r)autoTr('mkt_ideas',r);return r}});
 ACT.genIdeas=async(d,b)=>{if(!S.sample)return;b.disabled=true;const lab=b.textContent;b.textContent=T('جارٍ التفكير…');
@@ -1352,7 +1507,7 @@ function campForm(c,id){if(!CAN.mkt())return;openForm({title:id?T('تعديل ح
 ACT.newCamp=()=>campForm({},null);ACT.editCamp=d=>campForm(S.campaigns[d.id],d.id);
 
 /* ============ الموردين ============ */
-function vSup(){const t=tabs('sup',[['list','الموردين'],['pay','دفعات الموردين'],['price','مقارنة الأسعار'],['sug','اقتراحات من السوق']]);let body='';const ca=R('admin','finance','ops');
+function vSup(){const t=tabs('sup',[['list','الموردين'],['pay','دفعات الموردين'],['price','مقارنة الأسعار'],['sug','اقتراحات من السوق']]);let body='';const ca=CAN.sup()||CAN.approve();
   if(t.cur==='list')body=`${ca?`<div class="big"><button class="btn" data-act="newSup">+ ${T('مورد')}</button></div>`:''}${L('supTypes').concat(['']).map(ty=>{const it=supList().filter(s=>ty?s.type===ty:!L('supTypes').includes(s.type));return it.length?`<h2>${esc(T(ty||'أخرى'))}</h2><div class="grid2">${it.map(s=>{const b=supBalance(s.name);return`<div class="card" ${ca?`data-act="editSup" data-id="${s.id}" style="cursor:pointer"`:''}><div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(s.name)}</b>${b.alert?pill(b.alert==='bad'?T('متأخر عن السداد'):T('يستحق قريباً'),b.alert):''}</div><div class="muted" style="font-size:13.5px">${s.phone?'📞 '+esc(s.phone):''} ${s.terms?'· '+esc(s.terms):''}</div><div class="brow"><span>${T('إجمالي المشتريات')}</span><span></span><b>${fmt(b.bought)}</b></div><div class="brow"><span>${T('الرصيد المستحق')}</span><span class="muted" style="font-size:12px">${b.due?esc(b.due):''}</span><b style="color:${b.bal>0?'var(--bad)':'inherit'}">${fmt(b.bal)}</b></div></div>`}).join('')}</div>`:''}).join('')}`;
   else if(t.cur==='pay'){const ps=list('payments').sort((a,b)=>String(b.date).localeCompare(String(a.date)));body=`${ca?`<div class="big"><button class="btn" data-act="newPayment">+ ${T('دفعة لمورد')}</button></div>`:''}`+(ps.length?tbl([T('التاريخ'),T('المورد'),[T('المبلغ')],T('الطريقة'),T('ملاحظات')],ps.map(p=>`<tr ${ca?`class="click" data-act="editPayment" data-id="${p.id}"`:''}><td>${esc(p.date)}</td><td>${esc(p.supplier)}</td><td class="n"><b>${fmt(p.amount)}</b></td><td>${esc(T(p.method||''))}</td><td>${esc(p.notes)}</td></tr>`)):empty(T('لا توجد دفعات.')))}
   else if(t.cur==='price'){const pr=list('prices'),names=[...new Set([...list('inventory').map(i=>i.name),...pr.map(p=>p.item)])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ar')),cur=S.priceItem||names[0]||'';
