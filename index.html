@@ -69,7 +69,8 @@ try{const cfg=window.TV_CONFIG;
   if(!cfg||!cfg.apiKey||!cfg.projectId){window.FB_ERR='config'}
   else{const[A,AU,FS]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
     const app=A.initializeApp(cfg),app2=A.initializeApp(cfg,'secondary');let db;
-    try{db=FS.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:FS.persistentLocalCache({tabManager:FS.persistentMultipleTabManager()})})}catch(e){db=FS.initializeFirestore(app,{ignoreUndefinedProperties:true})}
+    /* ذاكرة مؤقتة داخل الصفحة: أثبت من التخزين الدائم الذي قد يتعطل مع تعدد النوافذ */
+    try{db=FS.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:FS.memoryLocalCache()})}catch(e){db=FS.initializeFirestore(app,{ignoreUndefinedProperties:true})}
     const auth=AU.getAuth(app),auth2=AU.getAuth(app2);try{await AU.setPersistence(auth2,AU.inMemoryPersistence)}catch(e){}
     window.FB={db,auth,auth2,collection:FS.collection,doc:FS.doc,query:FS.query,where:FS.where,documentId:FS.documentId,onSnapshot:FS.onSnapshot,getDoc:FS.getDoc,getDocs:FS.getDocs,setDoc:FS.setDoc,deleteDoc:FS.deleteDoc,runTransaction:FS.runTransaction,batch:FS.writeBatch,inc:FS.increment,
       signIn:AU.signInWithEmailAndPassword,createUser:AU.createUserWithEmailAndPassword,signOut:AU.signOut,onAuth:AU.onAuthStateChanged,updatePassword:AU.updatePassword}}
@@ -1409,7 +1410,7 @@ function noticeForm(n,id){const tg=n.target&&n.target!=='all'?'br':'all';
      return save('notices',id,doc)},
    onDelete:id?()=>del('notices',id):null})}
 ACT.newNotice=()=>noticeForm({},null);
-ACT.nView=d=>{const n=S.notices[d.id];if(!n)return;const aud=nAudience(n),rd=aud.filter(s=>nRead(n,s.id)),nr=aud.filter(s=>!nRead(n,s.id)),can=CAN.notify(),act=nState(n)==='active';
+ACT.nView=d=>{if(!S.notices[d.id])return;const n={...S.notices[d.id],id:d.id};const aud=nAudience(n),rd=aud.filter(s=>nRead(n,s.id)),nr=aud.filter(s=>!nRead(n,s.id)),can=CAN.notify(),act=nState(n)==='active';
   sheet(`<h3>${lvl(n.level)[2]} ${esc(n.title)}</h3>${n.body?`<div class="nb" style="margin-bottom:10px">${nBody(n.body)}</div>`:''}
    <p class="muted" style="margin:0 0 10px">${T('إلى')}: ${esc(nTargetTxt(n))} · ${dtTxt(n.from||n.at)} ← ${n.to?dtTxt(n.to):T('بدون انتهاء')}</p>
    <h4>✓ ${T('اطّلع عليه')} (${rd.length})</h4><p>${rd.map(s=>`<span class="pill ok" style="margin:2px">${esc(s.name)}</span>`).join('')||'—'}</p>
@@ -1427,6 +1428,10 @@ GACT.iosHelp=()=>sheet(`<h3>📲 ${T('تثبيت ترافليانو على ال�
  <p class="muted">${T('بعدها تلقى أيقونة ترافليانو (فنجان قهوة) في شاشة جوالك.')}</p><button class="btn" data-close style="width:100%">${T('تمام')}</button>`);
 /* أزرار الإجراءات داخل النوافذ المنبثقة */
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;(ACT[b.dataset.act]||(()=>{}))(b.dataset,b)});
+/* لو تعطلت مكتبة قاعدة البيانات داخلياً: نعيد فتح الصفحة تلقائياً مرة واحدة حتى ترجع البيانات تتحدث */
+window.addEventListener('unhandledrejection',e=>{const m=String(e.reason&&(e.reason.message||e.reason));if(!m.includes('INTERNAL ASSERTION FAILED'))return;
+  let last=0;try{last=+sessionStorage.getItem('tv-rl')||0}catch(x){}if(Date.now()-last<60000)return;try{sessionStorage.setItem('tv-rl',Date.now())}catch(x){}
+  toast(T('جارٍ تحديث الاتصال…'));setTimeout(()=>location.reload(),800)});
 
 /* ============ المخزون والمستودع ============ */
 function vInv(){const br=curBr(),t=tabs('inv',[['items','الأصناف والرصيد'],['moves','سجل الحركة']]);let body='';const ci=CAN.inv();
