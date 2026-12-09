@@ -1,0 +1,78 @@
+rules_version = '2';
+// قواعد حماية بيانات ترافليانو: كل موظف يقرأ ويكتب حسب صلاحيته وفرعه فقط.
+// الإعداد لأول مرة مسموح لحساب المدير فقط، ويُقفل تلقائياً بعد إنشاء settings/setup.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function setupDone() { return exists(/databases/$(database)/documents/settings/setup); }
+    function boot() { return signedIn() && !setupDone() && request.auth.token.email == 'omran@staff.travelliano.app'; }
+    function mapped() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function me() { return get(/databases/$(database)/documents/staff/$(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.staff)).data; }
+    function ok() { return mapped() && me().get('active', true) != false; }
+    function hasRole(roles) { return ok() && me().get('access', 'staff') in roles; }
+    function admin() { return hasRole(['admin']); }
+    function fin() { return hasRole(['admin', 'finance']); }
+    function myBr() { return me().get('br', ''); }
+    function ownBr(d) { return hasRole(['manager']) && d.br == myBr(); }
+
+    // شاشة الدخول تحتاج أسماء الفروع والموظفين قبل تسجيل الدخول
+    match /branches/{id} { allow read: if true; allow write: if admin() || boot(); }
+    match /staff/{id} { allow read: if true; allow write: if admin() || boot(); }
+    match /settings/{id} { allow read: if true; allow write: if admin() || boot(); }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || admin());
+      allow write: if admin() || boot();
+    }
+
+    // المبيعات والمالية: الإدارة والمالية، ومدير الفرع لفرعه فقط
+    match /sales/{id} {
+      allow read: if hasRole(['admin', 'finance', 'ops']) || boot() || ownBr(resource.data);
+      allow create: if fin() || boot() || ownBr(request.resource.data);
+      allow update: if fin() || (ownBr(resource.data) && ownBr(request.resource.data));
+      allow delete: if fin();
+    }
+    match /expenses/{id} {
+      allow read: if fin() || boot() || ownBr(resource.data);
+      allow create: if fin() || boot() || ownBr(request.resource.data);
+      allow update, delete: if fin() || (ownBr(resource.data) && (request.method == 'delete' || ownBr(request.resource.data)));
+    }
+    match /transfers/{id} {
+      allow read: if hasRole(['admin', 'finance', 'factory']) || boot() || ownBr(resource.data);
+      allow create: if fin() || boot() || (ownBr(request.resource.data) && request.resource.data.status == 'بانتظار الاعتماد');
+      allow update: if fin() || (ownBr(resource.data) && resource.data.status == 'بانتظار الاعتماد' && ownBr(request.resource.data) && request.resource.data.status == 'بانتظار الاعتماد');
+      allow delete: if fin() || (ownBr(resource.data) && resource.data.status == 'بانتظار الاعتماد');
+    }
+    match /dsales/{id} {
+      allow read: if hasRole(['admin', 'finance', 'ops', 'marketing']) || boot() || ownBr(resource.data);
+      allow create: if hasRole(['admin', 'finance', 'ops', 'marketing']) || boot() || ownBr(request.resource.data);
+      allow update: if hasRole(['admin', 'finance', 'ops', 'marketing']) || (ownBr(resource.data) && ownBr(request.resource.data));
+      allow delete: if fin();
+    }
+    match /payments/{id} { allow read, write: if hasRole(['admin', 'finance', 'ops']) || boot(); }
+    match /prices/{id} { allow read, write: if hasRole(['admin', 'finance', 'ops']) || boot(); }
+
+    // الرواتب والسلف والجزاءات: الإدارة والمالية — الوثائق: الإدارة فقط
+    match /hr/{id} { allow read, write: if fin() || boot(); }
+    match /payroll/{id} { allow read, write: if fin() || boot(); }
+    match /advances/{id} { allow read, write: if fin() || boot(); }
+    match /penalties/{id} { allow read, write: if fin() || boot(); }
+    match /emp_docs/{id} { allow read, write: if admin() || boot(); }
+    match /plans/{id} { allow read, write: if hasRole(['admin', 'ops']) || boot(); }
+
+    // التشغيل اليومي: كل الموظفين — الإعدادات والقوائم: المدراء
+    match /{coll}/{id} {
+      allow read: if boot() || (ok() && coll in [
+        'orders', 'moves', 'stock', 'tlog', 'cklog', 'att', 'tday', 'tasks', 'days', 'locks', 'maint_issues', 'incidents',
+        'requests', 'prefs', 'mkt_tasks', 'mkt_ideas', 'fmoves', 'fstock', 'training',
+        'templates', 'checklists', 'inventory', 'recipes', 'suppliers', 'equip', 'fproducts', 'fmats', 'maint_contacts',
+        'maint_guides', 'news', 'shifts', 'eom', 'suggestions', 'occasions', 'campaigns', 'dapps']);
+      allow write: if boot()
+        || (ok() && coll in ['orders', 'moves', 'stock', 'tlog', 'cklog', 'att', 'tday', 'tasks', 'days', 'locks', 'maint_issues',
+              'incidents', 'requests', 'prefs', 'mkt_tasks', 'mkt_ideas', 'fmoves', 'fstock', 'training'])
+        || (hasRole(['admin', 'ops', 'manager', 'factory', 'finance']) && coll in ['templates', 'checklists', 'inventory', 'recipes',
+              'suppliers', 'equip', 'fproducts', 'fmats', 'maint_contacts', 'maint_guides', 'news', 'shifts', 'eom', 'suggestions',
+              'occasions', 'campaigns', 'dapps'])
+        || ((hasRole(['marketing']) || (ok() && me().get('perms', {}).get('mkt', false) == true)) && coll in ['occasions', 'campaigns', 'dapps']);
+    }
+  }
+}
