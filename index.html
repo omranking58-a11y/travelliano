@@ -60,6 +60,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pmx td.pmc:nth-child(16){border-inline-end:2px solid var(--line)}
 .pmx input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}
 .who-grid button.last{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 25%,transparent)}
+.pushc{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:14px;border-inline-start:5px solid var(--brand)}.pushc small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
 </style>
 <script src="config.js"></script>
 <script type="module">
@@ -72,9 +73,11 @@ try{const cfg=window.TV_CONFIG;
     /* ذاكرة مؤقتة داخل الصفحة: أثبت من التخزين الدائم الذي قد يتعطل مع تعدد النوافذ */
     try{db=FS.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:FS.memoryLocalCache()})}catch(e){db=FS.initializeFirestore(app,{ignoreUndefinedProperties:true})}
     const auth=AU.getAuth(app),auth2=AU.getAuth(app2);try{await AU.setPersistence(auth2,AU.inMemoryPersistence)}catch(e){}
-    window.FB={db,auth,auth2,collection:FS.collection,doc:FS.doc,query:FS.query,where:FS.where,documentId:FS.documentId,onSnapshot:FS.onSnapshot,getDoc:FS.getDoc,getDocs:FS.getDocs,setDoc:FS.setDoc,deleteDoc:FS.deleteDoc,runTransaction:FS.runTransaction,batch:FS.writeBatch,inc:FS.increment,
+    window.FB={app,db,auth,auth2,collection:FS.collection,doc:FS.doc,query:FS.query,where:FS.where,documentId:FS.documentId,onSnapshot:FS.onSnapshot,getDoc:FS.getDoc,getDocs:FS.getDocs,setDoc:FS.setDoc,deleteDoc:FS.deleteDoc,runTransaction:FS.runTransaction,batch:FS.writeBatch,inc:FS.increment,
       signIn:AU.signInWithEmailAndPassword,createUser:AU.createUserWithEmailAndPassword,signOut:AU.signOut,onAuth:AU.onAuthStateChanged,updatePassword:AU.updatePassword}}
 }catch(e){console.error(e);window.FB_ERR=String(e)}
+/* إشعارات الجوال: تُحمّل بعد قاعدة البيانات حتى لا تؤخر فتح التطبيق */
+try{if(window.FB&&window.TV_CONFIG&&TV_CONFIG.vapidKey){const M=await import(B+'firebase-messaging.js');if(await M.isSupported()){FB.messaging=M.getMessaging(FB.app);FB.getToken=M.getToken;FB.msgReady=true}}}catch(e){console.warn('messaging',e)}
 dispatchEvent(new Event('fbready'));
 </script>
 </head>
@@ -390,7 +393,7 @@ const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const durH=h=>h<1?T('{0} دقيقة',Math.round(h*60)):h<48?T('{0} ساعة',Math.round(h*10)/10):T('{0} يوم',Math.round(h/24*10)/10);
 
 /* ============ الحالة ============ */
-const COLS=['notices','branches','orders','sales','expenses','payments','staff','stock','fstock','att','templates','inventory','moves','prices','suppliers','suggestions','recipes','occasions','mkt_ideas','mkt_tasks','maint_contacts','maint_guides','maint_issues','plans','prefs','transfers','fproducts','fmats','fmoves','checklists','incidents','training','equip','requests','shifts','news','eom','campaigns','dapps'];
+const COLS=['notices','push','pushq','branches','orders','sales','expenses','payments','staff','stock','fstock','att','templates','inventory','moves','prices','suppliers','suggestions','recipes','occasions','mkt_ideas','mkt_tasks','maint_contacts','maint_guides','maint_issues','plans','prefs','transfers','fproducts','fmats','fmoves','checklists','incidents','training','equip','requests','shifts','news','eom','campaigns','dapps'];
 const DAYCOLS=[['tday',120],['cklog',400],['tlog',400],['dsales',400]];
 const SECURE=['hr','payroll','advances','penalties','emp_docs'];
 const S={view:location.hash.slice(1)||'',month:ym(today()),tab:{},taskDate:today(),attDate:today(),loaded:{},q:'',br:'',
@@ -539,7 +542,7 @@ const VN={
  fin:['sales','dsales','expenses','transfers','payments','suppliers','inventory','stock','moves','recipes','orders','hr','payroll','advances','penalties','att'],
  delivery:['dsales','dapps','sales'],sup:['suppliers','payments','prices','inventory','suggestions','expenses'],
  hr:['att','requests','shifts','emp_docs','eom','news','advances'],team:['hr','payroll','advances','penalties','att'],
- notify:['notices'],mkt:['mkt_ideas','mkt_tasks','occasions','campaigns','sales','dsales'],plans:['plans'],
+ notify:['notices','push'],mkt:['mkt_ideas','mkt_tasks','occasions','campaigns','sales','dsales'],plans:['plans'],
  ctrl:['inventory','recipes','templates','checklists','maint_guides','occasions','fproducts','equip','maint_contacts','suppliers']};
 const yearFrom=()=>{const a=today().slice(0,4)+'-01-01',b=addM(ym(today()),-1)+'-01';return a<b?a:b};
 function qFor(n){const r=role(),br=myBr(),c=col(n),d=today(),ago=k=>addD(d,-k),bms=k=>Array.from({length:k},(_,i)=>br+'_'+addM(ym(d),-i)),wide=isAll();
@@ -552,7 +555,7 @@ function qFor(n){const r=role(),br=myBr(),c=col(n),d=today(),ago=k=>addD(d,-k),b
     case 'payments':case 'prices':return CAN.approve()||CAN.sup()?c:null;
     case 'hr':case 'payroll':case 'advances':case 'penalties':return P('payroll')?c:null;
     case 'emp_docs':return CAN.hr()?c:null;
-    case 'plans':return P('v_plans')?c:null;
+    case 'plans':return P('v_plans')?c:null;case 'push':return role()==='admin'?c:null;case 'pushq':return null;
     case 'att':return c.where('date','>=',ago(62));
     case 'tasks':return c.where('date','>=',ago(45));
     case 'days':return c.where('at','>=',Date.now()-3*864e5);
@@ -661,9 +664,9 @@ function nav(){
   const pref=['home',...['orders','tasks','fin','factory','quality','inv','ops','mkt','delivery','recipes','hr'].filter(k=>ok.includes(k))].slice(0,4);
   const B5=(pref?pref.filter(k=>ok.includes(k)):ok.filter(k=>k!=='ctrl').slice(0,4));S._b=B5;
   $('#bottom').innerHTML=B5.concat(['more']).map(k=>{const l=k==='more'?T('المزيد'):T(SHORT[k]||NAV.find(n=>n[0]===k)[1]);const on=k==='more'?!B5.includes(S.view):S.view===k;return`<button data-go="${k}" class="${on?'on':''}" aria-label="${esc(T(k==='more'?'المزيد':NAV.find(n=>n[0]===k)[1]))}">${ic(k)}<span>${esc(l)}</span></button>`}).join('');
-  $('#who').innerHTML=S.me?`<div class="me"><div class="av">${esc(String(S.me.name).trim().charAt(0))}</div><div><b>${esc(S.me.name)}</b><div class="muted" style="font-size:12px">${esc(roleName(role()))} · ${esc(bname(myBr()))}</div></div></div>${langBtns('langs')}<button class="lk" data-g="myPin">${T('تغيير رمز الدخول')}</button><button class="lk" data-g="logout">${T('تسجيل الخروج')}</button>${installBtn(1)}`:''}
+  $('#who').innerHTML=S.me?`<div class="me"><div class="av">${esc(String(S.me.name).trim().charAt(0))}</div><div><b>${esc(S.me.name)}</b><div class="muted" style="font-size:12px">${esc(roleName(role()))} · ${esc(bname(myBr()))}</div></div></div>${langBtns('langs')}${pushMenu(1)}<button class="lk" data-g="myPin">${T('تغيير رمز الدخول')}</button><button class="lk" data-g="logout">${T('تسجيل الخروج')}</button>${installBtn(1)}`:''}
 function moreMenu(){const ok=allowed();const items=NAV.filter(n=>ok.includes(n[0])&&!S._b.includes(n[0]));
-  sheet(`<h3>${esc(S.me?.name||'')} <span class="muted" style="font-size:14px">· ${esc(bname(myBr()))}</span></h3>${isAll()?`<div style="margin-bottom:10px">${brBox(true,['cafe','factory'])}</div>`:''}${items.map(([k,l])=>`<button class="btn ghost" style="width:100%;margin-bottom:8px;justify-content:flex-start" data-go="${k}">${ic(k)} ${T(l)}</button>`).join('')}${langBtns('lgl')}${installBtn()}<button class="btn ghost" data-g="myPin" style="width:100%;margin-bottom:8px">🔑 ${T('تغيير رمز الدخول')}</button><button class="btn danger" data-g="logout" style="width:100%;margin-bottom:8px">${T('تسجيل الخروج')}</button><button class="btn ghost" data-close style="width:100%">${T('إغلاق')}</button>`);
+  sheet(`<h3>${esc(S.me?.name||'')} <span class="muted" style="font-size:14px">· ${esc(bname(myBr()))}</span></h3>${isAll()?`<div style="margin-bottom:10px">${brBox(true,['cafe','factory'])}</div>`:''}${items.map(([k,l])=>`<button class="btn ghost" style="width:100%;margin-bottom:8px;justify-content:flex-start" data-go="${k}">${ic(k)} ${T(l)}</button>`).join('')}${langBtns('lgl')}${installBtn()}${pushMenu()}<button class="btn ghost" data-g="myPin" style="width:100%;margin-bottom:8px">🔑 ${T('تغيير رمز الدخول')}</button><button class="btn danger" data-g="logout" style="width:100%;margin-bottom:8px">${T('تسجيل الخروج')}</button><button class="btn ghost" data-close style="width:100%">${T('إغلاق')}</button>`);
   $('#sheet [data-brsel]')?.addEventListener('change',e=>{S.br=e.target.value;closeModal();render()})}
 function go(v){if(!allowed().includes(v))v='home';S.view=v;S.q='';try{history.replaceState(null,'','#'+v)}catch(e){}closeModal();render();scrollTo(0,0)}
 document.addEventListener('click',e=>{
@@ -680,7 +683,7 @@ function render(){syncMe();applyLang();
   nav();
   if(!S.me){$('#view').innerHTML=vLogin();return}
   if(!allowed().includes(S.view))S.view='home';
-  need(VN.base);migratePerms();if(S.view==='home'&&P('fin_view'))need(VN.dash);need(VN[S.view]||[]);
+  need(VN.base);migratePerms();moveNews();if(S.view==='home'&&P('fin_view'))need(VN.dash);need(VN[S.view]||[]);
   const V={home:vHome,tasks:vTasks,orders:vOrders,ops:vOps,factory:vFactory,quality:vQuality,fin:vFin,delivery:vDelivery,hr:vHR,inv:vInv,recipes:vRecipes,mkt:vMkt,team:vTeam,sup:vSup,plans:vPlans,ctrl:vCtrl,notify:vNotify}[S.view];
   let h;try{h=V()}catch(err){console.error(err);h=`<div class="banner">${T('حدث خطأ في عرض هذه الصفحة.')}</div>`}
   $('#view').innerHTML=(S.slow&&!S.loaded.staff?`<div class="banner">${T('البيانات تتأخر في الوصول… تأكد من اتصال الإنترنت.')}</div>`:'')+h;
@@ -885,7 +888,6 @@ function community(){const d=today(),md=d.slice(5),me=S.me,br=myBr();let h='';
   if(me.birth&&me.birth.slice(-5)===md)h+=`<div class="eom">🎂 <b>${T('كل عام وأنت بخير يا {0}!',esc(me.name))}</b><div class="muted" style="font-size:14px">${T('أسرة ترافليانو تتمنى لك سنة مليئة بالخير والنجاح.')}</div></div>`;
   const bd=allStaff().filter(s=>s.id!==me.id&&s.birth&&s.birth.slice(-5)===md);if(bd.length)h+=`<div class="alert">🎂 ${T('عيد ميلاد اليوم')}: ${bd.map(s=>`<b>${esc(s.name)}</b> (${esc(bname(brOf(s)))})`).join('، ')} — ${T('لا تنسوا تهنئتهم!')}</div>`;
   const an=allStaff().filter(s=>s.joined&&s.joined.slice(5)===md&&s.joined<d);an.forEach(s=>h+=`<div class="alert">🎉 ${T('{0} يكمل {1} سنة معنا اليوم',esc(s.name),+d.slice(0,4)-+s.joined.slice(0,4))}</div>`);
-  list('news').filter(n=>(n.br==='all'||!n.br||n.br===br||isAll())&&daysTo(n.date)>=-(num(n.days)||7)).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3).forEach(n=>h+=`<div class="card" style="margin-bottom:8px"><b>📢 ${esc(tx(n,'title'))}</b><div style="font-size:14.5px;white-space:pre-line">${esc(tx(n,'body'))}</div><div class="muted" style="font-size:12px">${esc(n.date)}${n.br&&n.br!=='all'?' · '+esc(bname(n.br)):''}</div></div>`);
   return h}
 /* المهام: الثابتة تُبنى من القوالب لكل فرع، وإنجازها يُحفظ في سجل اليوم (tday) */
 const tdayId=(br,d)=>br+'_'+d;
@@ -937,12 +939,12 @@ function dashboard(){const m=S.month,br=curBr(),c=salesCalc(m,br),d=today();
   <h2>📍 ${T('نبض التشغيل اليوم')}</h2>${pulse(br)}`}
 function vHome(){const me=S.me,bb=BRANDS[myBrand()],br=curBr(),r=role();
   const dash=P('fin_view'),td=todoCard();
-  return`${noticeBanners()}<div class="welcome"><div><div class="bn">${esc(T(bb.full))} · ${esc(isAll()?(br?bname(br):T('كل الفروع')):bname(myBr()))}</div><h1>${T('أهلاً {0}',esc(me.name))} 👋</h1><p class="sub">${dayName(today())} ${today()} — ${esc(T(bb.tag))}</p></div><div class="row">${dash?monthBox():''}${brBox()}</div></div>
+  return`${noticeBanners()}${pushCard()}<div class="welcome"><div><div class="bn">${esc(T(bb.full))} · ${esc(isAll()?(br?bname(br):T('كل الفروع')):bname(myBr()))}</div><h1>${T('أهلاً {0}',esc(me.name))} 👋</h1><p class="sub">${dayName(today())} ${today()} — ${esc(T(bb.tag))}</p></div><div class="row">${dash?monthBox():''}${brBox()}</div></div>
   ${td}${!CAN.approve()?quickActs():''}${dash?dashboard():''}${(()=>{const c=community();return c?(dash?`<h2>🤝 ${T('أخبار الفريق')}</h2>`:'')+`<div class="grid2">${c}</div>`:''})()}${!dash?(()=>{const a=alerts();return a.length?`<h2>${T('تنبيهات')}</h2>`+a.join(''):''})():''}`}
 async function setTask(id,data){if(id.startsWith('tp|')){const[,tp,br,d]=id.split('|');return merge('tday',tdayId(br,d),{br,date:d,t:{[tp]:data}})}const t=S.tasks[id];if(!t)return false;return save('tasks',id,{...t,...data})}
 async function toggleTask(id,v){await setTask(id,{done:v,doneBy:v?S.me.id:null,doneAt:v?Date.now():null,verified:false})}
-ACT.checkIn=async()=>{if(await setAtt(today(),S.me.id,{...(attOf(today(),S.me.id)||{}),status:'حاضر',in:hm()})){toast(T('سُجّل حضورك ✓ — هذه مهامك اليوم'));setTimeout(()=>$('#todo')?.scrollIntoView({behavior:'smooth',block:'start'}),300)}};
-ACT.checkOut=async()=>{if(await setAtt(today(),S.me.id,{...(attOf(today(),S.me.id)||{}),out:hm()}))toast(T('سُجّل انصرافك ✓'))};
+ACT.checkIn=async(d,btn)=>{const g=await geoCheck(btn);if(!g)return;if(await setAtt(today(),S.me.id,{...(attOf(today(),S.me.id)||{}),status:'حاضر',in:hm(),...(g.d!=null?{inLoc:g}:{})})){toast(T('سُجّل حضورك ✓ — هذه مهامك اليوم'));setTimeout(()=>$('#todo')?.scrollIntoView({behavior:'smooth',block:'start'}),300)}};
+ACT.checkOut=async(d,btn)=>{const g=await geoCheck(btn);if(!g)return;if(await setAtt(today(),S.me.id,{...(attOf(today(),S.me.id)||{}),out:hm(),...(g.d!=null?{outLoc:g}:{})}))toast(T('سُجّل انصرافك ✓'))};
 ACT.goTab=d=>{if(d.tb)S.tab[d.v]=d.tb;go(d.v)};
 
 /* ============ متابعة المهام ============ */
@@ -1283,7 +1285,7 @@ function vHR(){const mg=CAN.hrMgr(),t=tabs('hr',[['att','الحضور والان
   else{const m=ym(today()),e=S.eom[m],bd=allStaff().filter(s=>s.birth&&s.birth.slice(5,7)===m.slice(5)).sort((a,b)=>a.birth.slice(-2).localeCompare(b.birth.slice(-2)));
     body=`<div class="grid2"><div class="card"><b>🏆 ${T('موظف الشهر')} — ${mname(m)}</b><p style="margin:6px 0">${e?`<b>${esc(sname(e.emp))}</b> · ${esc(bname(brOf(S.staff[e.emp]||{})))}<br><span class="muted">${esc(e.reason||'')}</span>`:`<span class="muted">${T('لم يُعلن بعد.')}</span>`}</p>${CAN.hr()?`<button class="btn sm" data-act="setEom">${T('إعلان موظف الشهر')}</button>`:''}<p class="note">${T('يظهر الإعلان لكل الفروع في الصفحة الرئيسية طوال الشهر.')}</p></div>
     <div class="card"><b>🎂 ${T('أعياد ميلاد هذا الشهر')}</b>${bd.length?bd.map(s=>`<div class="brow"><span>${esc(s.name)}</span><span class="muted">${esc(bname(brOf(s)))}</span><b>${s.birth.slice(-2)}</b></div>`).join(''):`<p class="muted">${T('لا يوجد.')}</p>`}<p class="note">${T('تظهر تهنئة تلقائية لصاحب الميلاد ولكل الفريق في يومه.')}</p></div></div>
-    <h2>${T('إعلانات الشركة')}</h2>${mg?`<div class="big"><button class="btn" data-act="newNews">+ ${T('إعلان')}</button></div>`:''}${list('news').filter(n=>isAll()||n.br==='all'||!n.br||n.br===myBr()).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,40).map(n=>`<div class="card" style="margin-bottom:8px;${mg?'cursor:pointer':''}" ${mg?`data-act="editNews" data-id="${n.id}"`:''}><b>📢 ${esc(tx(n,'title'))}</b><div style="white-space:pre-line;font-size:14.5px">${esc(tx(n,'body'))}</div><small class="muted">${esc(n.date)} · ${esc(n.br&&n.br!=='all'?bname(n.br):T('كل الفروع'))}</small></div>`).join('')||empty(T('لا توجد إعلانات.'))}`}
+    <h2>${T('الإشعارات والإعلانات')}</h2>${CAN.notify()?`<div class="big"><button class="btn" data-act="newNotice">+ ${T('إشعار جديد')}</button>${P('v_notify')?` <button class="btn ghost" data-go="notify">${T('كل الإشعارات')}</button>`:''}</div>`:''}${myNotices().map(n=>`<div class="notice n-${lvl(n.level)[0]}"><div class="nh"><span class="ni">${lvl(n.level)[2]}</span><div class="nt"><b>${esc(n.title)}</b><small>${esc(nTargetTxt(n))} · ${dtTxt(n.from||n.at).slice(0,10)}</small></div></div>${n.body?`<div class="nb">${nBody(n.body)}</div>`:''}</div>`).join('')||empty(T('لا توجد إشعارات حالياً.'))}`}
   return head(T('الموارد البشرية'),T('الحضور، الإجازات والسلف بمسار اعتماد، الورديات، الوثائق، والتواصل مع الفريق'),(t.cur==='att'&&!mg?'':'')+brBox(true,['cafe','factory','hq']))+t.html+body}
 async function saveAtt(el){const{d,emp}=el.dataset,cur=attOf(d,emp)||{},nx={...cur,[el.dataset.att]:el.value};delete nx.date;delete nx.emp;delete nx._id;delete nx._c;if(el.dataset.att!=='status'&&!nx.status)nx.status='حاضر';if(await setAtt(d,emp,nx))toast(T('تم الحفظ ✓'))}
 async function saveShift(el){const{br,w,emp,i}=el.dataset,id=br+'_'+w,doc=S.shifts[id]||{br,week:w,cells:{}},cells={...(doc.cells||{})};cells[emp]={...(cells[emp]||{}),[i]:el.value};if(await save('shifts',id,{...doc,cells}))toast(T('تم الحفظ ✓'))}
@@ -1306,7 +1308,7 @@ ACT.editDocs=d=>{const x=docRec(S.emp_docs[d.id]||{});openForm({title:T('وثا�
 ACT.setEom=()=>{const m=ym(today()),e=S.eom[m]||{};openForm({title:T('موظف الشهر')+' — '+mname(m),fields:[{k:'emp',label:T('الموظف'),type:'select',options:allStaff().map(s=>[s.id,s.name+' — '+bname(brOf(s))]),value:e.emp},{k:'reason',label:T('سبب الاختيار (يظهر للجميع)'),type:'textarea',value:e.reason}],onSave:o=>save('eom',m,{...o,by:S.me.id}),onDelete:S.eom[m]?()=>del('eom',m):null})};
 function newsForm(n,id){openForm({title:id?T('تعديل إعلان'):T('إعلان جديد'),fields:[{k:'title',label:T('العنوان'),value:n.title,req:1},{k:'body',label:T('النص'),type:'textarea',rows:4,value:n.body},{type:'row',items:[{k:'br',label:T('يظهر في'),type:'select',options:isAll()?[['all',T('كل الفروع')],...brOpts(['cafe','factory','hq'])]:[[myBr(),bname(myBr())]],value:n.br||'all'},{k:'days',label:T('مدة الظهور (أيام)'),type:'number',value:n.days??7}]}],
   onSave:async o=>{const r=await save('news',id,{...o,date:n.date||today(),by:n.by||S.me.id,i18n:null});if(r)autoTr('news',r);return r},onDelete:id?()=>del('news',id):null})}
-ACT.newNews=()=>newsForm({},null);ACT.editNews=d=>newsForm(S.news[d.id],d.id);
+ACT.newNews=()=>noticeForm({},null);ACT.editNews=d=>newsForm(S.news[d.id],d.id);
 
 /* ============ الفريق والرواتب والخصومات ============ */
 function vTeam(){const t=tabs('team',[['pay','الرواتب'],['adv','السلف'],['pen','الخصومات والجزاءات'],R('admin')&&['emp','الحسابات والصلاحيات'],R('admin')&&['perm','جدول الصلاحيات']]);let body='';const br=curBr();
@@ -1388,9 +1390,9 @@ function vNotify(){const can=CAN.notify(),t=tabs('notify',[['active','نشطة']
   const ns=list('notices').filter(n=>nState(n)===st).sort((a,b)=>(b.at||0)-(a.at||0));
   const card=n=>{const[k,l,i]=lvl(n.level),aud=nAudience(n),rc=aud.filter(s=>nRead(n,s.id)).length;return`<div class="notice n-${k}" style="cursor:pointer" data-act="nView" data-id="${esc(n.id)}">
     <div class="nh"><span class="ni">${i}</span><div class="nt"><b>${esc(n.title)}</b><small>${esc(T(l))} · ${T('إلى')}: ${esc(nTargetTxt(n))} · ${T('من')} ${esc(n.byName||sname(n.by)||'')}</small><small>${dtTxt(n.from||n.at)} ← ${n.to?dtTxt(n.to):T('بدون انتهاء')}</small></div>
-    <span class="pill ${rc>=aud.length&&aud.length?'ok':''}">👁 ${ofN(rc,aud.length)}</span></div>${n.body?`<div class="nb">${nBody(n.body)}</div>`:''}</div>`};
+    <span class="pill ${rc>=aud.length&&aud.length?'ok':''}">👁 ${ofN(rc,aud.length)}</span>${n.pushQ?`<span class="pill warn">📲 ${T('بانتظار الإرسال للجوالات')}</span>`:n.pushN!=null?`<span class="pill">📲 ${T('وصل لـ {0} جهاز',n.pushN)}</span>`:''}</div>${n.body?`<div class="nb">${nBody(n.body)}</div>`:''}</div>`};
   return head(T('الإشعارات'),T('أرسل إشعاراً لكل الفروع أو لفروع محددة، ويظهر لكل موظف في صفحته الرئيسية طوال المدة اللي تحددها'),'')+
-   (can?`<div class="big"><button class="btn" data-act="newNotice">+ ${T('إشعار جديد')}</button></div>`:'')+t.html+
+   (can?`<div class="big"><button class="btn" data-act="newNotice">+ ${T('إشعار جديد')}</button>${role()==='admin'?` <span class="pill">📱 ${T('{0} جهاز مفعّل عليه إشعارات الجوال',list('push').length)}</span>`:''}</div>`:'')+t.html+
    (ns.length?ns.map(card).join(''):empty(t.cur==='active'?T('لا توجد إشعارات نشطة الآن.'):t.cur==='sched'?T('لا توجد إشعارات مجدولة.'):T('لا توجد إشعارات منتهية.')))}
 const DUR=[['1','يوم واحد'],['3','3 أيام'],['7','أسبوع'],['14','أسبوعين'],['30','شهر'],['custom','حتى تاريخ أحدده'],['0','بدون انتهاء (حتى أوقفه)']];
 function noticeForm(n,id){const tg=n.target&&n.target!=='all'?'br':'all';
@@ -1401,12 +1403,13 @@ function noticeForm(n,id){const tg=n.target&&n.target!=='all'?'br':'all';
    {k:'brs',label:T('اختر الفروع'),type:'checks',options:brOpts(['cafe','factory','hq']),value:Array.isArray(n.target)?n.target:[],show:['tgt','br']},
    {type:'row',items:[{k:'start',label:T('يبدأ الظهور'),type:'date',value:n.from?dtTxt(n.from).slice(0,10):today()},{k:'dur',label:T('مدة العرض'),type:'select',options:DUR.map(([k,l])=>[k,T(l)]),value:id?(n.to?'custom':'0'):'3'}]},
    {k:'until',label:T('يظهر حتى تاريخ'),type:'date',value:n.to?dtTxt(n.to).slice(0,10):addD(today(),7),show:['dur','custom']},
+   {k:'push',label:T('أرسله تنبيهاً على جوالات الموظفين أيضاً'),type:'check',value:!id},
    {type:'note',html:T('الإشعار العاجل يطلع للموظف في نافذة أول ما يفتح التطبيق، والباقي يظهر أعلى صفحته الرئيسية. وتقدر تشوف مين اطّلع عليه.')}],
    saveLabel:id?T('حفظ'):T('إرسال الإشعار'),
    onSave:async o=>{if(o.tgt==='br'&&!(o.brs||[]).length){toast(T('اختر فرعاً واحداً على الأقل'));return false}
      const now=Date.now(),sd=new Date(o.start+'T00:00:00').getTime(),from=!o.start||o.start<=today()?(n.from&&id?Math.min(n.from,now):now):sd;
      let to=null;if(o.dur==='custom'){if(!o.until){toast(T('حدد تاريخ الانتهاء'));return false}to=new Date(o.until+'T23:59:59').getTime();if(to<from){toast(T('تاريخ الانتهاء قبل البداية'));return false}}else if(num(o.dur)>0)to=from+num(o.dur)*864e5;
-     const doc={title:o.title,body:o.body||'',level:o.level,target:o.tgt==='all'?'all':o.brs,from,to,ended:false,by:n.by||S.me.id,byName:n.byName||S.me.name,at:n.at||now,reads:n.reads||{}};
+     const doc={title:o.title,body:o.body||'',level:o.level,target:o.tgt==='all'?'all':o.brs,from,to,ended:false,by:n.by||S.me.id,byName:n.byName||S.me.name,at:n.at||now,reads:n.reads||{},pushQ:!!o.push||!!n.pushQ,pushN:n.pushN??null};
      return save('notices',id,doc)},
    onDelete:id?()=>del('notices',id):null})}
 ACT.newNotice=()=>noticeForm({},null);
@@ -1432,6 +1435,54 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
 window.addEventListener('unhandledrejection',e=>{const m=String(e.reason&&(e.reason.message||e.reason));if(!m.includes('INTERNAL ASSERTION FAILED'))return;
   let last=0;try{last=+sessionStorage.getItem('tv-rl')||0}catch(x){}if(Date.now()-last<60000)return;try{sessionStorage.setItem('tv-rl',Date.now())}catch(x){}
   toast(T('جارٍ تحديث الاتصال…'));setTimeout(()=>location.reload(),800)});
+
+/* ============ الحضور بالموقع ============ */
+const distM=(a,b,c,d)=>{const R=6371e3,r=x=>x*Math.PI/180,dl=r(c-a),dg=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dg/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
+/* يقبل إحداثيات مكتوبة "20.01, 41.45" أو رابط خرائط Google */
+function parseLatLng(v){const s=String(v||'');let m=s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/[?&](?:q|ll|query)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/^\s*(-?\d+\.\d+)\s*[,،]\s*(-?\d+\.\d+)\s*$/);return m?{lat:+m[1],lng:+m[2]}:null}
+const getPos=()=>new Promise((res,rej)=>{if(!navigator.geolocation)return rej({code:'na'});navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:true,timeout:20000,maximumAge:0})});
+function geoHelp(why){sheet(`<h3>📍 ${T('نحتاج موقعك لتسجيل الحضور')}</h3><p>${why}</p><ol class="steps">
+ <li>${T('آيفون: الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← شغّلها، ثم Safari (أو ترافليانو) ← «أثناء استخدام التطبيق».')}</li>
+ <li>${T('أندرويد: اضغط القفل 🔒 جنب الرابط في Chrome ← الأذونات ← الموقع ← السماح، وتأكد أن الموقع مفعّل في الجوال.')}</li>
+ <li>${T('ارجع واضغط تسجيل الحضور مرة ثانية.')}</li></ol><button class="btn" data-close style="width:100%">${T('تمام')}</button>`)}
+/* يرجّع {d,a} عند النجاح، أو {} إذا الفرع ما يطلب الموقع، أو null إذا رُفض */
+async function geoCheck(btn){const b=B(brOf(S.me));if(!b||!b.geo||b.lat==null||b.lng==null)return{};
+  const old=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent=T('جارٍ تحديد موقعك…')}
+  try{const c=await getPos(),d=distM(c.latitude,c.longitude,+b.lat,+b.lng),acc=Math.round(c.accuracy||0),allow=(num(b.radius)||150)+Math.min(acc,60);
+    if(d>allow){sheet(`<h3>📍 ${T('أنت خارج الفرع')}</h3><p>${T('موقعك يبعد عن {0} حوالي {1} متر، والمسموح {2} متر. سجّل من داخل الفرع.',esc(bname(b.id)),d.toLocaleString('en'),num(b.radius)||150)}</p>${acc>100?`<p class="muted">${T('دقة الموقع ضعيفة الآن ({0} متر). اقترب من الباب أو شغّل الواي فاي وحاول مرة ثانية.',acc)}</p>`:''}<button class="btn" data-close style="width:100%">${T('تمام')}</button>`);return null}
+    return{d,a:acc}}
+  catch(e){geoHelp(e&&e.code===1?T('رفض الجوال إعطاء الموقع لهذا التطبيق.'):T('تعذر تحديد موقعك الآن.'));return null}
+  finally{if(btn){btn.disabled=false;btn.textContent=old}}}
+function bindGeoFill(){const fr=$('#frm');if(!fr)return;const bt=fr.querySelector('[data-geofill]');if(!bt)return;
+  const latEl=fr.querySelector('[data-k="lat"]'),lngEl=fr.querySelector('[data-k="lng"]');
+  latEl.addEventListener('change',()=>{const p=parseLatLng(latEl.value);if(p){latEl.value=p.lat;lngEl.value=p.lng}});
+  bt.addEventListener('click',async()=>{bt.disabled=true;const o=bt.textContent;bt.textContent=T('جارٍ تحديد موقعك…');
+    try{const c=await getPos();latEl.value=c.latitude.toFixed(6);lngEl.value=c.longitude.toFixed(6);const g=fr.querySelector('[data-k="geo"]');if(g)g.checked=true;toast(T('تم تحديد الموقع (الدقة {0} متر)',Math.round(c.accuracy)))}
+    catch(e){toast(T('تعذر تحديد موقعك الآن.'))}finally{bt.disabled=false;bt.textContent=o}})}
+
+/* ============ نقل الإعلانات القديمة إلى الإشعارات (مرة واحدة عند دخول الإدارة) ============ */
+let _newsMoved=false;
+async function moveNews(){if(_newsMoved||!S.me||role()!=='admin'||!S.loaded.news||!S.loaded.notices)return;_newsMoved=true;
+  for(const n of list('news')){const from=new Date((n.date||today())+'T00:00:00').getTime(),days=num(n.days)||7;
+    const r=await save('notices',null,{title:n.title||T('إعلان'),body:n.body||'',level:'info',target:!n.br||n.br==='all'?'all':[n.br],from,to:from+days*864e5,ended:false,by:n.by||S.me.id,byName:sname(n.by)||S.me.name,at:from,reads:{},pushQ:false});
+    if(r)await del('news',n.id)}}
+
+/* ============ إشعارات الجوال (تصل حتى والتطبيق مقفل) ============ */
+const pushOK=()=>!!(window.FB&&FB.msgReady&&window.TV_CONFIG&&TV_CONFIG.vapidKey&&'serviceWorker' in navigator&&'Notification' in window);
+const pushState=()=>!pushOK()?(isIOS()?'install':'na'):Notification.permission==='granted'?(localStorage.getItem('tv-push')===S.me?.id?'on':'renew'):Notification.permission==='denied'?'denied':'off';
+const hashStr=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return'd'+h.toString(36)+s.length.toString(36)};
+async function pushRegister(quiet){try{const reg=await navigator.serviceWorker.ready,tok=await FB.getToken(FB.messaging,{vapidKey:TV_CONFIG.vapidKey,serviceWorkerRegistration:reg});if(!tok)throw 0;
+    const ok=await save('push',hashStr(tok),{token:tok,staff:S.me.id,br:brOf(S.me),at:Date.now(),ua:navigator.userAgent.slice(0,140)});
+    if(ok){try{localStorage.setItem('tv-push',S.me.id)}catch(e){}if(!quiet)toast(T('تم تفعيل إشعارات الجوال ✓'));return true}}
+  catch(e){if(!quiet)toast(T('تعذر تفعيل الإشعارات على هذا الجهاز'))}return false}
+GACT.pushOn=async()=>{const st=pushState();if(st==='install'){GACT.iosHelp();return}if(st==='na'){toast(T('هذا المتصفح لا يدعم إشعارات الجوال. افتح التطبيق من Chrome أو ثبّته على الشاشة الرئيسية.'));return}
+  if(st==='denied'){sheet(`<h3>🔔 ${T('الإشعارات مقفلة لهذا التطبيق')}</h3><ol class="steps"><li>${T('آيفون: الإعدادات ← الإشعارات ← ترافليانو ← السماح بالإشعارات.')}</li><li>${T('أندرويد: اضغط القفل 🔒 جنب الرابط ← الأذونات ← الإشعارات ← السماح.')}</li></ol><button class="btn" data-close style="width:100%">${T('تمام')}</button>`);return}
+  const p=await Notification.requestPermission();if(p!=='granted'){toast(T('لم تُفعّل الإشعارات'));return}if(await pushRegister())render()};
+GACT.pushTest=async()=>{if(await save('pushq',null,{staff:S.me.id,title:T('تجربة إشعارات ترافليانو'),body:T('إذا وصلتك هذي الرسالة فالإشعارات شغّالة على جوالك ✓'),at:Date.now()}))toast(T('أُرسلت التجربة، تصلك خلال دقيقة'))};
+/* زر التفعيل يظهر في الصفحة الرئيسية لمن لم يفعّلها */
+function pushCard(){const st=pushState();if(st==='on'||st==='na')return'';if(st==='renew'){pushRegister(true);return''}
+  return`<div class="card pushc"><div><b>🔔 ${T('فعّل إشعارات الجوال')}</b><small>${st==='install'?T('ثبّت التطبيق على الشاشة الرئيسية أولاً، بعدها تقدر تفعّل الإشعارات.'):T('توصلك الإشعارات المهمة حتى والتطبيق مقفل.')}</small></div><button class="btn" data-g="pushOn">${st==='install'?T('طريقة التثبيت'):T('تفعيل')}</button></div>`}
+const pushMenu=side=>{const st=pushState();if(st==='na')return'';return st==='on'?`<button class="${side?'lk':'btn ghost'}" data-g="pushTest" ${side?'':'style="width:100%;margin-bottom:8px"'}>📲 ${T('تجربة إشعار على جوالي')}</button>`:`<button class="${side?'lk':'btn ghost'}" data-g="pushOn" ${side?'':'style="width:100%;margin-bottom:8px"'}>🔔 ${T('تفعيل إشعارات الجوال')}</button>`};
 
 /* ============ المخزون والمستودع ============ */
 function vInv(){const br=curBr(),t=tabs('inv',[['items','الأصناف والرصيد'],['moves','سجل الحركة']]);let body='';const ci=CAN.inv();
@@ -1577,8 +1628,14 @@ function vCtrl(){const t=tabs('ctrl',[['br','الفروع والأهداف'],['l
   else{const miss=Object.keys(TRF).filter(c=>c!=='tasks').reduce((a,c)=>a+list(c).filter(x=>!x.i18n?.bn).length,0);
     body=`<div class="card" style="max-width:620px"><p style="margin-top:0">${T('كل مستخدم يختار لغته (عربي، English، اردو، বাংলা) من القائمة، والواجهة تتبدل بالكامل. المحتوى الذي تكتبونه (المهام، الطلبيات، الوصفات، القوائم، الإعلانات) يُترجم تلقائياً عند الحفظ.')}</p><p>${T('عناصر بدون ترجمة: {0}',miss)}</p>${S.sample?`<button class="btn" data-act="trAll" ${miss?'':'disabled'}>🌐 ${T('ترجم كل المحتوى الآن')}</button>`:`<div class="banner">${T('الترجمة التلقائية غير متاحة في هذا العرض.')}</div>`}</div>`}
   return head(T('لوحة التحكم'),T('عدّل أي شيء في المنصة دون التأثير على البيانات المسجلة'))+t.html+body}
-function brForm(b,id){openForm({title:id?T('تعديل فرع'):T('فرع جديد'),fields:[{k:'name',label:T('اسم الفرع'),value:b.name,req:1},{type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:Object.entries(BRANDS).map(([k,v])=>[k,T(v.full)]),value:b.brand||'ratwah'},{k:'kind',label:T('النوع'),type:'select',options:[['cafe',T('كوفي')],['factory',T('المصنع')],['hq',T('الإدارة العامة')]],value:b.kind||'cafe'}]},{type:'row',items:[{k:'target',label:T('هدف المبيعات الشهري'),type:'number',value:b.target},{k:'order',label:T('الترتيب'),type:'number',value:b.order}]},{k:'place',label:T('الموقع'),value:b.place},{k:'active',label:T('نشط'),type:'check',value:b.active!==false}],
-  onSave:async o=>{if(!list('branches').length)await seedBranches();return save('branches',id||('b'+Date.now().toString(36)),{...b,...o,id:undefined})}})}
+function brForm(b,id){openForm({title:id?T('تعديل فرع'):T('فرع جديد'),fields:[{k:'name',label:T('اسم الفرع'),value:b.name,req:1},{type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:Object.entries(BRANDS).map(([k,v])=>[k,T(v.full)]),value:b.brand||'ratwah'},{k:'kind',label:T('النوع'),type:'select',options:[['cafe',T('كوفي')],['factory',T('المصنع')],['hq',T('الإدارة العامة')]],value:b.kind||'cafe'}]},{type:'row',items:[{k:'target',label:T('هدف المبيعات الشهري'),type:'number',value:b.target},{k:'order',label:T('الترتيب'),type:'number',value:b.order}]},{k:'place',label:T('الموقع'),value:b.place},
+  {k:'geo',label:T('لا يُقبل الحضور والانصراف إلا من داخل الفرع (بالموقع)'),type:'check',value:!!b.geo},
+  {type:'row',items:[{k:'lat',label:T('خط العرض'),value:b.lat??'',ph:'20.0123'},{k:'lng',label:T('خط الطول'),value:b.lng??'',ph:'41.4567'},{k:'radius',label:T('المسافة المسموحة (متر)'),type:'number',value:b.radius??150}]},
+  {type:'note',html:`<button type="button" class="btn sm ghost" data-geofill>📍 ${T('استخدم موقعي الحالي')}</button> ${T('اضغطه وأنت داخل الفرع، أو الصق رابط الموقع من خرائط Google في خانة خط العرض.')}`},
+  {k:'active',label:T('نشط'),type:'check',value:b.active!==false}],
+  onSave:async o=>{const ll=parseLatLng(o.lat)||{lat:o.lat,lng:o.lng};o.lat=ll.lat===''||ll.lat==null?null:num(ll.lat);o.lng=ll.lng===''||ll.lng==null?null:num(ll.lng);o.radius=num(o.radius)||150;
+   if(o.geo&&(!o.lat||!o.lng)){toast(T('حدد موقع الفرع أولاً (خط العرض وخط الطول)'));return false}
+   if(!list('branches').length)await seedBranches();return save('branches',id||('b'+Date.now().toString(36)),{...b,...o,id:undefined})}});bindGeoFill()}
 async function seedBranches(){for(const b of DEF_BRANCHES){const{id,...r}=b;await save('branches',id,r)}}
 ACT.seedBr=async()=>{await seedBranches();toast(T('تم الحفظ ✓'))};ACT.newBr=()=>brForm({},null);ACT.editBr=d=>brForm(B(d.id),d.id);
 ACT.rmList=async d=>{const arr=[...L(d.k)];arr.splice(+d.i,1);await save('settings','lists',{...S.lists,[d.k]:arr})};

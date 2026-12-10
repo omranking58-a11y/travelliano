@@ -43,6 +43,14 @@ service cloud.firestore {
             && request.resource.data.get('reads', {}).diff(resource.data.get('reads', {})).affectedKeys().hasOnly([myId()]));
     }
 
+    // أجهزة إشعارات الجوال: كل موظف يسجّل جهازه هو فقط، والإرسال يتم من خادم الإشعارات
+    match /push/{id} {
+      allow read: if admin() || (ok() && resource.data.staff == myId());
+      allow create, update: if ok() && request.resource.data.staff == myId();
+      allow delete: if admin() || (ok() && resource.data.staff == myId());
+    }
+    match /pushq/{id} { allow create: if ok() && request.resource.data.staff == myId(); }
+
     // المبيعات والمالية: حسب الصلاحيات، ومن لا يرى كل الفروع يقتصر على فرعه
     match /sales/{id} {
       allow read: if boot() || (hasP('fin_view') && scoped(resource.data));
