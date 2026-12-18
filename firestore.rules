@@ -24,10 +24,15 @@ service cloud.firestore {
     function hasP(p) { return ok() && (myRole() == 'admin' || p in pl()); }
     function myBr() { return me().get('br', ''); }
     function scoped(d) { return hasP('scope_all') || d.br == myBr(); }
+    function invM() { return hasP('inv_manage') || hasP('lists_manage'); }
+    function hrW() { return hasP('hr_approve') || hasP('emp_docs') || hasP('payroll'); }
 
     // شاشة الدخول تحتاج أسماء الفروع والموظفين قبل تسجيل الدخول
     match /branches/{id} { allow read: if true; allow write: if admin() || boot(); }
-    match /staff/{id} { allow read: if true; allow write: if admin() || boot(); }
+    // قائمة الأسماء العامة لشاشة الدخول (الاسم والفرع والقسم والمسمى وعنوان الدخول فقط)
+    match /roster/{id} { allow read: if true; allow write: if admin() || boot(); }
+    // بيانات الموظفين الكاملة لمن سجّل دخوله فقط
+    match /staff/{id} { allow read: if ok() || boot(); allow write: if admin() || boot(); }
     match /settings/{id} { allow read: if true; allow write: if admin() || boot(); }
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || admin());
@@ -50,6 +55,47 @@ service cloud.firestore {
       allow delete: if admin() || (ok() && resource.data.staff == myId());
     }
     match /pushq/{id} { allow create: if ok() && request.resource.data.staff == myId(); }
+
+    // المخزون: لكل فرع أصنافه (brs) ورصيده (stock/{الفرع}) وحركاته؛ من لا يرى كل الفروع يعمل على فرعه فقط
+    match /inventory/{id} {
+      allow read: if ok() || boot();
+      allow create: if boot() || (invM() && (hasP('scope_all') || request.resource.data.brs == [myBr()]));
+      allow update: if boot() || (invM() && (hasP('scope_all')
+        || (resource.data.get('brs', []) == [myBr()] && request.resource.data.brs == [myBr()])
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reorderBy'])
+            && request.resource.data.get('reorderBy', {}).diff(resource.data.get('reorderBy', {})).affectedKeys().hasOnly([myBr()]))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['brs'])
+            && myBr() in resource.data.get('brs', [])
+            && request.resource.data.brs.toSet() == resource.data.get('brs', []).toSet().difference([myBr()].toSet()))));
+      allow delete: if admin() || (invM() && resource.data.get('brs', []) == [myBr()]);
+    }
+    match /stock/{br} {
+      allow read: if ok() || boot();
+      allow write: if boot() || (ok() && (hasP('scope_all') || br == myBr()));
+    }
+    match /moves/{id} {
+      allow read: if ok() || boot();
+      allow create: if boot() || (ok() && (hasP('scope_all') || request.resource.data.get('br', 'nsq') == myBr()));
+      allow update, delete: if ok() && (hasP('scope_all') || resource.data.get('br', 'nsq') == myBr());
+    }
+
+    // الحضور: كل موظف يسجّل حضوره هو فقط، والمدير والموارد البشرية يعدّلون للجميع
+    match /att/{d} {
+      allow read: if ok() || boot();
+      allow create: if boot() || hrW() || (ok() && request.resource.data.get('e', {}).keys().hasOnly([myId()]));
+      allow update: if hrW() || (ok() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['e', 'date'])
+        && request.resource.data.get('e', {}).diff(resource.data.get('e', {})).affectedKeys().hasOnly([myId()]));
+      allow delete: if admin();
+    }
+
+    // طلبات الإجازة والسلف: الموظف يرى طلباته فقط، ويعدّلها ما دامت بانتظار المدير
+    match /requests/{id} {
+      allow read: if hrW() || (ok() && resource.data.emp == myId());
+      allow create: if boot() || hasP('hr_approve') || (ok() && request.resource.data.emp == myId() && request.resource.data.status == 'بانتظار المدير');
+      allow update: if hrW() || (ok() && resource.data.emp == myId() && resource.data.status == 'بانتظار المدير'
+        && request.resource.data.emp == myId() && request.resource.data.status == 'بانتظار المدير');
+      allow delete: if hasP('hr_approve') || hasP('payroll') || (ok() && resource.data.emp == myId() && resource.data.status == 'بانتظار المدير');
+    }
 
     // المبيعات والمالية: حسب الصلاحيات، ومن لا يرى كل الفروع يقتصر على فرعه
     match /sales/{id} {
@@ -93,17 +139,16 @@ service cloud.firestore {
     // التشغيل اليومي: كل الموظفين — القوائم والقوالب: حسب الصلاحية
     match /{coll}/{id} {
       allow read: if boot() || (ok() && coll in [
-        'orders', 'moves', 'stock', 'tlog', 'cklog', 'att', 'tday', 'tasks', 'days', 'locks', 'maint_issues', 'incidents',
-        'requests', 'prefs', 'mkt_tasks', 'mkt_ideas', 'fmoves', 'fstock', 'training',
-        'templates', 'checklists', 'inventory', 'recipes', 'suppliers', 'equip', 'fproducts', 'fmats', 'maint_contacts',
+        'orders', 'tlog', 'cklog', 'tday', 'tasks', 'days', 'locks', 'maint_issues', 'incidents',
+        'prefs', 'mkt_tasks', 'mkt_ideas', 'fmoves', 'fstock', 'training',
+        'templates', 'checklists', 'recipes', 'suppliers', 'equip', 'fproducts', 'fmats', 'maint_contacts',
         'maint_guides', 'news', 'shifts', 'eom', 'suggestions', 'occasions', 'campaigns', 'dapps']);
       allow write: if boot()
-        || (ok() && coll in ['orders', 'moves', 'stock', 'tlog', 'cklog', 'att', 'tday', 'tasks', 'days', 'locks', 'maint_issues',
-              'incidents', 'requests', 'prefs', 'mkt_tasks', 'mkt_ideas', 'fmoves', 'fstock', 'training'])
-        || (hasP('lists_manage') && coll in ['templates', 'checklists', 'inventory', 'recipes', 'suppliers', 'equip', 'fproducts',
+        || (ok() && coll in ['orders', 'tlog', 'cklog', 'tday', 'tasks', 'days', 'locks', 'maint_issues',
+              'incidents', 'prefs', 'mkt_tasks', 'mkt_ideas', 'fmoves', 'fstock', 'training'])
+        || (hasP('lists_manage') && coll in ['templates', 'checklists', 'recipes', 'suppliers', 'equip', 'fproducts',
               'fmats', 'maint_contacts', 'maint_guides', 'news', 'shifts', 'eom', 'suggestions', 'occasions', 'campaigns', 'dapps'])
         || (hasP('tasks_manage') && coll in ['templates'])
-        || (hasP('inv_manage') && coll in ['inventory'])
         || (hasP('recipes_manage') && coll in ['recipes'])
         || (hasP('factory_manage') && coll in ['fproducts', 'fmats'])
         || (hasP('ops_manage') && coll in ['checklists', 'equip', 'maint_contacts', 'maint_guides'])
