@@ -1577,7 +1577,7 @@ function importSheet(br,txt='',full=true,date=today(),note=''){
     e.target.disabled=true;const id=await importApply(plan.c.br,plan.c.date,plan,cur().note);e.target.disabled=false;if(id){closeModal();toast(T('تم حفظ الجرد ✓'));render()}}}
 async function importApply(br,date,plan,note=''){await migrateInvBrs();const cs=cafes().map(b=>b.id),lines=[],brsOf=it=>Array.isArray(it.brs)?it.brs:cs;
   for(const o of plan.ops){let id;
-    if(o.kind==='match'){id=o.it.id;const up={};if(o.unit&&!o.it.unit)up.unit=o.unit;if(o.cat&&!o.it.cat)up.cat=o.cat;if(Object.keys(up).length)await save('inventory',id,{...o.it,...up})}
+    if(o.kind==='match'){id=o.it.id;const up={};if(o.unit&&nmKey(o.unit)!==nmKey(o.it.unit))up.unit=o.unit;if(o.cat&&o.cat!==o.it.cat)up.cat=o.cat;if(Object.keys(up).length)await save('inventory',id,{...o.it,...up})}
     else{if(o.kind==='split'&&!await save('inventory',o.from.id,{...o.from,brs:brsOf(o.from).filter(b=>b!==br)}))return false;
       id=await save('inventory',null,{name:o.name,unit:o.unit||'',cat:o.cat||'',brs:[br],reorder:'',price:o.from?.price??'',supplier:o.from?.supplier||''});if(!id)return false;autoTr('inventory',id)}
     lines.push({itemId:id,qty:o.qty})}
