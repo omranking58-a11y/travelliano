@@ -1,5 +1,5 @@
 /* ترافليانو - إشعارات الجوال
-   يعمل كل دقيقة: يأخذ الإشعارات الجديدة من قاعدة البيانات ويرسلها لجوالات الموظفين عبر Firebase Cloud Messaging.
+   يعمل كل دقيقة: يأخذ الإشعارات الجديدة وتنبيهات الطلبات من قاعدة البيانات ويرسلها للجوالات عبر Firebase Cloud Messaging.
    يعمل بصلاحية صاحب الحساب، ولا يحتاج أي مفاتيح سرية. */
 const PROJECT = 'traveliano';
 const SITE = 'https://omranking58-a11y.github.io/travelliano/';
@@ -81,7 +81,13 @@ function tick() {
       const sent = send_(to, pre + n.title, n.body, n._id, n.level === 'urgent');
       patch_(n._name, { pushQ: false, pushN: sent, pushAt: Date.now() });
     });
-    tests.forEach(t => { send_(live.filter(s => s.staff === t.staff), t.title, t.body, 'test-' + t._id, false); del_('pushq', t._id); });
+    // طلبات الإرسال: to = 'admins' (المدير العام)، أو رقم موظف، أو بدون (تجربة على جوال صاحب الطلب)
+    const admins = live.filter(s => staff[s.staff] && staff[s.staff].access === 'admin');
+    tests.forEach(t => {
+      const to = t.to === 'admins' ? admins : t.to ? live.filter(s => s.staff === t.to) : live.filter(s => s.staff === t.staff);
+      send_(to, String(t.title || '').slice(0, 120), String(t.body || '').slice(0, 400), (t.to ? 'msg-' : 'test-') + t._id, t.to === 'admins');
+      del_('pushq', t._id);
+    });
   } finally { lock.releaseLock(); }
 }
 /* تشغيل لمرة واحدة: يفحص الاتصال ويضبط التشغيل كل دقيقة */

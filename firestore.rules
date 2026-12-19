@@ -54,7 +54,12 @@ service cloud.firestore {
       allow create, update: if ok() && request.resource.data.staff == myId();
       allow delete: if admin() || (ok() && resource.data.staff == myId());
     }
-    match /pushq/{id} { allow create: if ok() && request.resource.data.staff == myId(); }
+    // طلبات الإرسال: تجربة على جوالك، أو تنبيه للمدير العام (admins)، أو لموظف محدد ممن يعتمد الطلبات
+    match /pushq/{id} {
+      allow create: if ok() && request.resource.data.staff == myId()
+        && (request.resource.data.get('to', null) == null || request.resource.data.to == 'admins' || hrW())
+        && request.resource.data.get('title', '').size() <= 120 && request.resource.data.get('body', '').size() <= 400;
+    }
 
     // المخزون: لكل فرع أصنافه (brs) ورصيده (stock/{الفرع}) وحركاته؛ من لا يرى كل الفروع يعمل على فرعه فقط
     match /inventory/{id} {
