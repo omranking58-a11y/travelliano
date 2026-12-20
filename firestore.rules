@@ -118,10 +118,13 @@ service cloud.firestore {
       allow delete: if hasP('fin_approve') || (hasP('fin_record') && scoped(resource.data));
     }
     match /expenses/{id} {
-      allow read: if boot() || (hasP('fin_view') && scoped(resource.data));
-      allow create: if boot() || (hasP('fin_record') && scoped(request.resource.data));
-      allow update: if hasP('fin_record') && scoped(resource.data) && scoped(request.resource.data);
-      allow delete: if hasP('fin_record') && scoped(resource.data);
+      // بند الرواتب المصروفة لكل فرع وشهر (pay_<الشهر>_<الفرع>) يكتبه من عنده صلاحية الرواتب
+      function payExp() { return hasP('payroll') && id.matches('pay_[0-9]{4}-[0-9]{2}_.+')
+        && request.resource.data.src == 'payroll' && request.resource.data.cat == 'رواتب'; }
+      allow read: if boot() || (hasP('fin_view') && scoped(resource.data)) || (hasP('payroll') && resource.data.get('src', '') == 'payroll');
+      allow create: if boot() || (hasP('fin_record') && scoped(request.resource.data)) || payExp();
+      allow update: if (hasP('fin_record') && scoped(resource.data) && scoped(request.resource.data)) || payExp();
+      allow delete: if (hasP('fin_record') && scoped(resource.data)) || (hasP('payroll') && resource.data.get('src', '') == 'payroll');
     }
     match /transfers/{id} {
       allow read: if boot() || hasP('factory_manage') || (hasP('fin_view') && scoped(resource.data));
