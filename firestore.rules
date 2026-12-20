@@ -84,6 +84,14 @@ service cloud.firestore {
       allow update, delete: if ok() && (hasP('scope_all') || resource.data.get('br', 'nsq') == myBr());
     }
 
+    // المصاريف الثابتة: لمن عنده القسم، ومن لا يرى كل الفروع يقتصر على فرعه؛ التعديل لصلاحية التسجيل المالي أو الرواتب
+    match /fixed/{id} {
+      allow read: if hasP('v_fixed') && (hasP('scope_all') || resource.data.br == myBr());
+      allow create, update: if hasP('v_fixed') && (hasP('fin_record') || hasP('payroll'))
+        && (hasP('scope_all') || (request.resource.data.br == myBr() && (resource == null || resource.data.br == myBr())));
+      allow delete: if hasP('v_fixed') && (hasP('fin_record') || hasP('payroll')) && (hasP('scope_all') || resource.data.br == myBr());
+    }
+
     // الحضور: كل موظف يسجّل حضوره هو فقط، والمدير والموارد البشرية يعدّلون للجميع
     match /att/{d} {
       allow read: if ok() || boot();

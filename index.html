@@ -292,7 +292,7 @@ const ROLE_NAV={admin:null,
  staff:['home','orders','ops','quality','inv','recipes','hr']};
 const ALL_SCOPE=['admin','finance','ops','marketing'];
 /* ============ الصلاحيات التفصيلية: الدور قالب جاهز، وكل صلاحية تُضاف أو تُلغى لكل موظف ============ */
-const PERM_SECTIONS=['tasks','orders','ops','quality','inv','recipes','factory','fin','delivery','sup','hr','team','mkt','plans','notify'];
+const PERM_SECTIONS=['tasks','orders','ops','quality','inv','recipes','factory','fin','fixed','delivery','sup','hr','team','mkt','plans','notify'];
 const PERM_ACTS=[
  ['scope_all','يرى ويدير كل الفروع (بدونها يرى فرعه فقط)','كل الفروع'],
  ['tasks_manage','توزيع المهام والتحقق من إنجازها','إدارة المهام'],
@@ -356,10 +356,10 @@ const CL_TYPES=['فتح','إغلاق','نظافة','سلامة الغذاء'];
 const INC_ST=['مفتوح','قيد المتابعة','مغلق'];
 const SLOTS=['صباح','مساء'];
 const DEF_SET={vat:true,vatRate:.15,lateAllowed:3,latePct:.5,monthDays:30,sla:{'عاجل':4,'متوسط':24,'عادي':72},sugWeeks:4,coverDays:7,costTarget:30,wasteTarget:2,cogsCats:['البن','مواد خام (سيروبات وصوصات وبودرة)','حليب ومشتقات','خضار وفواكه','مخبوزات وحلويات','أكواب وتغليف']};
-const ICONS={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',notify:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>',tasks:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',orders:'<path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h6"/>',ops:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',factory:'<path d="M3 21V10l6 4V10l6 4V6l6 4v11z"/><path d="M7 17h2M12 17h2M17 17h2"/>',quality:'<path d="M12 3a2 2 0 0 0-2 2v9.3a4 4 0 1 0 4 0V5a2 2 0 0 0-2-2z"/><path d="M12 9v7"/>',fin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',hr:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M9 21l1-3h4l1 3"/>',inv:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>',recipes:'<path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M5 18a3 3 0 0 1 3-3h11M9 7h6M9 11h4"/>',mkt:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>',team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-5-5.8"/>',sup:'<path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',ctrl:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',plans:'<path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><path d="M15 7h3v3"/>',delivery:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M4 13h7l2-5h3l2.5 5.5"/><path d="M11 8H7"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
-const NAV=[['home','لوحتي'],['notify','الإشعارات'],['tasks','متابعة المهام'],['orders','طلبات الفروع والأقسام'],['ops','العمليات والصيانة'],['quality','الجودة وسلامة الغذاء'],['inv','المخزون والمستودع'],['recipes','وصفات المنيو'],['factory','المصنع والتوريد'],['fin','المالية'],['delivery','تطبيقات التوصيل'],['sup','الموردين والأسعار'],['hr','الموارد البشرية'],['team','الفريق والرواتب والخصومات'],['mkt','التسويق'],['plans','المشاريع والخطط'],['ctrl','لوحة التحكم']];
-const SHORT={home:'الرئيسية',notify:'الإشعارات',orders:'الطلبات',fin:'المالية',tasks:'المهام',quality:'الجودة',inv:'المخزون',ops:'العمليات',factory:'المصنع',mkt:'التسويق',delivery:'التوصيل',hr:'الموظفين',recipes:'الوصفات',sup:'الموردين',team:'الرواتب',plans:'الخطط'};
-const NAV_GROUPS=[['',['home','notify']],['التشغيل اليومي',['tasks','orders','ops','quality','inv','recipes']],['المصنع',['factory']],['المبيعات والمالية',['fin','delivery','sup']],['الفريق',['hr','team']],['النمو والتطوير',['mkt','plans']],['الإعدادات',['ctrl']]];
+const ICONS={fixed:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 13h8M8 17h5"/>',home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',notify:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>',tasks:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',orders:'<path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h6"/>',ops:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',factory:'<path d="M3 21V10l6 4V10l6 4V6l6 4v11z"/><path d="M7 17h2M12 17h2M17 17h2"/>',quality:'<path d="M12 3a2 2 0 0 0-2 2v9.3a4 4 0 1 0 4 0V5a2 2 0 0 0-2-2z"/><path d="M12 9v7"/>',fin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',hr:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M9 21l1-3h4l1 3"/>',inv:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>',recipes:'<path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M5 18a3 3 0 0 1 3-3h11M9 7h6M9 11h4"/>',mkt:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>',team:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-5-5.8"/>',sup:'<path d="M3 7h11v10H3zM14 10h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',ctrl:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',plans:'<path d="M4 20h16"/><path d="M6 16l4-5 3 3 5-7"/><path d="M15 7h3v3"/>',delivery:'<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M4 13h7l2-5h3l2.5 5.5"/><path d="M11 8H7"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+const NAV=[['home','لوحتي'],['notify','الإشعارات'],['tasks','متابعة المهام'],['orders','طلبات الفروع والأقسام'],['ops','العمليات والصيانة'],['quality','الجودة وسلامة الغذاء'],['inv','المخزون والمستودع'],['recipes','وصفات المنيو'],['factory','المصنع والتوريد'],['fin','المالية'],['fixed','المصاريف الثابتة'],['delivery','تطبيقات التوصيل'],['sup','الموردين والأسعار'],['hr','الموارد البشرية'],['team','الفريق والرواتب والخصومات'],['mkt','التسويق'],['plans','المشاريع والخطط'],['ctrl','لوحة التحكم']];
+const SHORT={home:'الرئيسية',notify:'الإشعارات',orders:'الطلبات',fin:'المالية',fixed:'المصاريف',tasks:'المهام',quality:'الجودة',inv:'المخزون',ops:'العمليات',factory:'المصنع',mkt:'التسويق',delivery:'التوصيل',hr:'الموظفين',recipes:'الوصفات',sup:'الموردين',team:'الرواتب',plans:'الخطط'};
+const NAV_GROUPS=[['',['home','notify']],['التشغيل اليومي',['tasks','orders','ops','quality','inv','recipes']],['المصنع',['factory']],['المبيعات والمالية',['fin','fixed','delivery','sup']],['الفريق',['hr','team']],['النمو والتطوير',['mkt','plans']],['الإعدادات',['ctrl']]];
 const ID_TYPES=['إقامة','زيارة','هوية وطنية'];
 
 /* ============ أدوات ============ */
@@ -395,7 +395,7 @@ const durH=h=>h<1?T('{0} دقيقة',Math.round(h*60)):h<48?T('{0} ساعة',Mat
 /* ============ الحالة ============ */
 const COLS=['notices','push','pushq','branches','orders','sales','expenses','payments','staff','stock','fstock','att','templates','inventory','moves','prices','suppliers','suggestions','recipes','occasions','mkt_ideas','mkt_tasks','maint_contacts','maint_guides','maint_issues','plans','prefs','transfers','fproducts','fmats','fmoves','checklists','incidents','training','equip','requests','shifts','news','eom','campaigns','dapps'];
 const DAYCOLS=[['tday',120],['cklog',400],['tlog',400],['dsales',400]];
-const SECURE=['hr','payroll','advances','penalties','emp_docs'];
+const SECURE=['hr','payroll','advances','penalties','emp_docs','fixed'];
 const S={subErr:{},dirty:false,view:location.hash.slice(1)||'',month:ym(today()),tab:{},taskDate:today(),attDate:today(),loaded:{},q:'',br:'',
  settings:{...DEF_SET},lists:{},tasks:{},days:{}};
 COLS.concat(SECURE,DAYCOLS.map(x=>x[0])).forEach(c=>S[c]=S[c]||{});
@@ -563,7 +563,7 @@ const VN={
  fin:['sales','dsales','expenses','transfers','payments','suppliers','inventory','stock','moves','recipes','orders','hr','payroll','advances','penalties','att'],
  delivery:['dsales','dapps','sales'],sup:['suppliers','payments','prices','inventory','suggestions','expenses'],
  hr:['att','requests','shifts','emp_docs','eom','news','advances'],team:['hr','payroll','advances','penalties','att'],
- notify:['notices','push'],mkt:['mkt_ideas','mkt_tasks','occasions','campaigns','sales','dsales'],plans:['plans'],
+ notify:['notices','push'],fixed:['fixed','hr','emp_docs'],mkt:['mkt_ideas','mkt_tasks','occasions','campaigns','sales','dsales'],plans:['plans'],
  ctrl:['inventory','recipes','templates','checklists','maint_guides','occasions','fproducts','equip','maint_contacts','suppliers']};
 const yearFrom=()=>{const a=today().slice(0,4)+'-01-01',b=addM(ym(today()),-1)+'-01';return a<b?a:b};
 function qFor(n){const r=role(),br=myBr(),c=col(n),d=today(),ago=k=>addD(d,-k),bms=k=>Array.from({length:k},(_,i)=>br+'_'+addM(ym(d),-i)),wide=isAll();
@@ -576,6 +576,7 @@ function qFor(n){const r=role(),br=myBr(),c=col(n),d=today(),ago=k=>addD(d,-k),b
     case 'payments':case 'prices':return CAN.approve()||CAN.sup()?c:null;
     case 'hr':case 'payroll':case 'advances':case 'penalties':return P('payroll')?c:null;
     case 'emp_docs':return CAN.hr()?c:null;
+    case 'fixed':return P('v_fixed')?(wide?c:c.where('br','==',br)):null;
     case 'plans':return P('v_plans')?c:null;case 'push':return role()==='admin'?c:null;case 'pushq':return null;
     case 'att':return c.where('date','>=',ago(62));
     case 'tasks':return c.where('date','>=',ago(45));
@@ -708,7 +709,7 @@ function render(){syncMe();applyLang();
   if(!S.me){$('#view').innerHTML=vLogin();return}
   if(!allowed().includes(S.view))S.view='home';
   need(VN.base);migratePerms();moveNews();migrateInvBrs();syncRoster();if(S.view==='home'&&P('fin_view'))need(VN.dash);need(VN[S.view]||[]);
-  const V={home:vHome,tasks:vTasks,orders:vOrders,ops:vOps,factory:vFactory,quality:vQuality,fin:vFin,delivery:vDelivery,hr:vHR,inv:vInv,recipes:vRecipes,mkt:vMkt,team:vTeam,sup:vSup,plans:vPlans,ctrl:vCtrl,notify:vNotify}[S.view];
+  const V={home:vHome,tasks:vTasks,orders:vOrders,ops:vOps,factory:vFactory,quality:vQuality,fin:vFin,fixed:vFixed,delivery:vDelivery,hr:vHR,inv:vInv,recipes:vRecipes,mkt:vMkt,team:vTeam,sup:vSup,plans:vPlans,ctrl:vCtrl,notify:vNotify}[S.view];
   let h;try{h=V()}catch(err){console.error(err);h=`<div class="banner">${T('حدث خطأ في عرض هذه الصفحة.')}</div>`}
   $('#view').innerHTML=(S.slow&&!S.loaded.staff?`<div class="banner">${T('البيانات تتأخر في الوصول… تأكد من اتصال الإنترنت.')}</div>`:'')+h;
   /* عناوين الأعمدة للجداول على الجوال */
@@ -1536,6 +1537,97 @@ const canAp=q=>!!q&&!!S.me&&q.emp!==S.me.id&&((role()==='admin'&&(q.status===REQ
 function reqRow(q){const can=canAp(q);return`<div class="task"><div class="t"><b>${q.type==='سلفة'?'💵':'🌴'} ${esc(sname(q.emp))} — ${esc(T(q.type))} ${q.type==='سلفة'?fmt(q.amount)+(q.inst?' ('+T('القسط {0}',fmt(q.inst))+')':''):`${esc(q.from)} → ${esc(q.to)} (${q.days} ${T('يوم')})`}</b><small>🏪 ${esc(bname(brOf(q)))} · ${esc(q.date)}${q.reason?' · '+esc(tx(q,'reason')):''}${q.mgrBy?' · ✓ '+esc(sname(q.mgrBy)):''}${q.hrBy?' · ✓ '+esc(sname(q.hrBy)):''}</small></div>${can?`<button class="btn sm" data-act="apReq" data-id="${q.id}" data-v="ok">✓ ${T('موافقة')}</button><button class="btn sm danger" data-act="apReq" data-id="${q.id}" data-v="no">${T('رفض')}</button>`:pill(T(q.status),stCls(q.status))}</div>`}
 function reqCard(){if(!S.me||!S.loaded.requests)return'';const rq=list('requests').filter(canAp).sort((a,b)=>(a.at||0)-(b.at||0));if(!rq.length)return'';
   return`<section class="card" style="margin-bottom:14px;border-color:var(--warn)"><div class="ch">🗂 ${T('طلبات بانتظار موافقتك')}<small>${rq.length}</small></div>${rq.map(reqRow).join('')}</section>`}
+/* ============ المصاريف الثابتة: لكل فرع مصاريفه الثابتة، بالمجموع السنوي وتوزيعه على الشهور ============
+   البند: {br, cat, name, amount, freq (كل كم شهر تُدفع: 1 / 3 / 6 / 12), start (شهر أول دفعة 1-12), notes}
+   الكفالة: بند لكل موظف (staff) مع تفصيل تكاليفه السنوية، ويُستحق في شهر انتهاء إقامته.
+   الرواتب: تُحسب تلقائياً من الراتب الأساسي في بيانات الرواتب، ويقدر المدير يوقفها للفرع (cfg_<الفرع>). */
+const FX_CATS=[['sal','الرواتب','👥'],['shop','إيجار المحل','🏪'],['house','إيجار السكن','🏠'],['trans','المواصلات','🚐'],['util','الماء والكهرباء','💡'],['spon','الموظفين على الكفالة','🪪'],['other','مصاريف ثابتة أخرى','📌']];
+const FX_FREQ=[[1,'شهري'],[3,'كل 3 شهور'],[6,'كل 6 شهور'],[12,'سنوي']];
+const FX_PARTS=[['iqama','رسوم الإقامة'],['permit','رخصة العمل (المقابل المالي)'],['ins','التأمين الطبي'],['visa','تأشيرة خروج وعودة'],['other','أخرى']];
+CAN.fixed=()=>P('v_fixed')&&(P('fin_record')||P('payroll'));
+const fxFreq=it=>[1,3,6,12].includes(+it.freq)?+it.freq:1;
+const fxStart=it=>Math.min(12,Math.max(1,+it.start||1));
+const fxAmt=it=>it.cat==='spon'&&it.parts?FX_PARTS.reduce((s,[k])=>s+num(it.parts[k]),0):num(it.amount);
+const fxYear=it=>fxAmt(it)*12/fxFreq(it);
+/* كم يُستحق من البند في الشهر m (1-12) */
+const fxDue=(it,m)=>{const f=fxFreq(it);return((m-fxStart(it))%f+f)%f===0?fxAmt(it):0};
+const fxCfg=br=>S.fixed['cfg_'+br]||{};
+const fxBrList=()=>brs().filter(b=>isAll()||b.id===myBr());
+const fxSalStaff=br=>list('staff').filter(s=>s.active!==false&&!s.noPayroll&&brOf(s)===br).map(s=>({s,sal:num(S.hr[s.id]?.salary)})).sort((a,b)=>b.sal-a.sal);
+const fxIqama=s=>{const d=s&&S.emp_docs[s.id];if(!d)return null;const r=docRec(d);return r.idType==='إقامة'?r:null};
+/* بنود الفرع كلها، ومعها سطر الرواتب التلقائي */
+function fxLines(br){const L=list('fixed').filter(x=>x.br===br&&x.cat).map(it=>({...it,kind:'item'}));
+  if(fxCfg(br).autoSal!==false&&P('payroll')){const ss=fxSalStaff(br),tot=ss.reduce((s,x)=>s+x.sal,0);if(tot>0)L.unshift({id:'_sal',kind:'auto',cat:'sal',name:T('الرواتب الأساسية'),amount:tot,freq:1,start:1})}
+  return L}
+const fxSum=(L,cat)=>L.filter(x=>!cat||x.cat===cat).reduce((s,x)=>s+fxYear(x),0);
+const fxMonths=L=>Array.from({length:12},(_,i)=>L.reduce((s,x)=>s+fxDue(x,i+1),0));
+const fxCell=v=>v?fmt0(Math.round(v)):'<span class="muted">—</span>';
+function vFixed(){const br=curBr()||(isAll()?'':myBr());
+  return head(T('المصاريف الثابتة'),T('مصاريف كل فرع الثابتة: المجموع السنوي، ومتوسط الشهر، وكم يُستحق في كل شهر'),brBox(true,[...new Set(brs().map(b=>b.kind))]))+(br?fxBranch(br):fxAll())}
+function fxKpis(L){const yr=fxSum(L),mon=fxMonths(L),mx=Math.max(0,...mon),i=mon.indexOf(mx);
+  return`<div class="kpis">${kpi(T('المجموع السنوي'),fmt0(Math.round(yr)),1)}${kpi(T('متوسط الشهر'),fmt0(Math.round(yr/12)))}${kpi(T('أعلى شهر استحقاقاً'),mx?T(MN[i])+' · '+fmt0(Math.round(mx)):'—')}${kpi(T('عدد البنود'),L.length)}</div>`}
+function fxBranch(br){const ed=CAN.fixed(),L=fxLines(br),yr=fxSum(L),mon=fxMonths(L),cats=FX_CATS.filter(c=>L.some(x=>x.cat===c[0]));
+  const sum=cats.length?`<section class="card" style="margin-top:14px"><div class="ch">${T('حسب النوع')} — ${esc(bname(br))}</div>${tbl([T('النوع'),[T('شهرياً (متوسط)')],[T('سنوياً')],[T('النسبة')]],[
+      ...cats.map(c=>{const y=fxSum(L,c[0]);return`<tr><td>${c[2]} ${esc(T(c[1]))}</td><td class="n">${fmt0(Math.round(y/12))}</td><td class="n"><b>${fmt0(Math.round(y))}</b></td><td class="n">${yr?Math.round(y/yr*100):0}%</td></tr>`}),
+      `<tr><td><b>${T('المجموع')}</b></td><td class="n"><b>${fmt0(Math.round(yr/12))}</b></td><td class="n"><b>${fmt0(Math.round(yr))}</b></td><td class="n"><b>100%</b></td></tr>`])}</section>`:'';
+  const sched=cats.length?`<section class="card" style="margin-top:14px"><div class="ch">${T('التوزيع على الشهور')}<small>${T('كم يُستحق في كل شهر حسب موعد الدفع')}</small></div>${tbl([T('الشهر'),...cats.map(c=>[c[2]+' '+esc(T(c[1]))]),[T('المجموع')]],[
+      ...mon.map((v,i)=>`<tr><td>${T(MN[i])}</td>${cats.map(c=>`<td class="n">${fxCell(L.filter(x=>x.cat===c[0]).reduce((s,x)=>s+fxDue(x,i+1),0))}</td>`).join('')}<td class="n"><b>${fmt0(Math.round(v))}</b></td></tr>`),
+      `<tr><td><b>${T('السنة كاملة')}</b></td>${cats.map(c=>`<td class="n"><b>${fmt0(Math.round(fxSum(L,c[0])))}</b></td>`).join('')}<td class="n"><b>${fmt0(Math.round(yr))}</b></td></tr>`],'mx')}<p class="note">${T('متوسط الشهر = المجموع السنوي ÷ 12. الجدول يبيّن الشهور اللي تنزل فيها الدفعات غير الشهرية مثل الإيجار السنوي وتجديد الإقامات.')}</p></section>`:'';
+  return fxKpis(L)+(cats.length?'':empty(T('ما فيه مصاريف ثابتة مسجلة لهذا الفرع بعد. ابدأ بإضافة الإيجار والرواتب والكفالات.')))+sum+sched+FX_CATS.map(c=>fxCatBlock(br,c,L,ed)).join('')}
+function fxCatBlock(br,c,L,ed){const its=L.filter(x=>x.cat===c[0]&&x.kind==='item'),y=fxSum(L,c[0]);let extra='';
+  if(c[0]==='sal')extra=fxSalBlock(br,ed);
+  if(c[0]==='spon'&&ed){const have=new Set(its.map(x=>x.staff)),miss=list('staff').filter(s=>s.active!==false&&brOf(s)===br&&fxIqama(s)&&!have.has(s.id));
+    if(miss.length)extra=`<div class="banner">${T('موظفين عندهم إقامة في هذا الفرع وما سُجّلت تكاليف كفالتهم:')}<div class="row" style="margin-top:8px;flex-wrap:wrap">${miss.map(s=>`<button class="btn sm ghost" data-act="fxSpon" data-staff="${s.id}" data-br="${br}">+ ${esc(s.name)}</button>`).join('')}</div></div>`}
+  const rows=its.map(it=>{const f=fxFreq(it),iq=it.cat==='spon'?fxIqama({id:it.staff}):null;
+    return`<tr ${ed?`class="click" data-act="fxEdit" data-id="${it.id}"`:''}><td><b>${esc(it.cat==='spon'?sname(it.staff):it.name||T(c[1]))}</b>${it.cat==='spon'?`<br><span class="muted" style="font-size:12px">${FX_PARTS.filter(([k])=>num(it.parts?.[k])).map(([k,l])=>esc(T(l))+' '+fmt0(it.parts[k])).join(' · ')}${iq?.idExp?' · '+T('تنتهي الإقامة {0}',esc(iq.idExp)):''}</span>`:''}${it.notes?`<br><span class="muted" style="font-size:12px">${esc(it.notes)}</span>`:''}</td>
+      <td class="n">${fmt0(fxAmt(it))}</td><td>${esc(T(FX_FREQ.find(x=>x[0]===f)[1]))}${f>1?` · ${T('أول دفعة')} ${T(MN[fxStart(it)-1])}`:''}</td><td class="n">${fmt0(Math.round(fxYear(it)/12))}</td><td class="n"><b>${fmt0(Math.round(fxYear(it)))}</b></td></tr>`});
+  if(!rows.length&&!extra&&!ed)return'';
+  return`<section class="card" style="margin-top:14px"><div class="ch">${c[2]} ${esc(T(c[1]))}<small>${y?T('{0} سنوياً · {1} شهرياً',fmt0(Math.round(y)),fmt0(Math.round(y/12))):''}</small></div>${extra}
+    ${rows.length?tbl([T('البند'),[T('المبلغ للدفعة')],T('الدفع'),[T('شهرياً')],[T('سنوياً')]],rows):''}
+    ${ed?`<button class="btn sm ghost" data-act="fxNew" data-cat="${c[0]}" data-br="${br}" style="margin-top:8px">+ ${c[0]==='spon'?T('موظف على الكفالة'):T('إضافة بند')}</button>`:''}</section>`}
+function fxSalBlock(br,ed){if(!P('payroll'))return`<p class="note">${T('الرواتب التلقائية تظهر لمن عنده صلاحية الرواتب. تقدر تضيف الرواتب كبند يدوي.')}</p>`;
+  const on=fxCfg(br).autoSal!==false,ss=fxSalStaff(br),tot=ss.reduce((s,x)=>s+x.sal,0),miss=ss.filter(x=>!x.sal);
+  return`<div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><span>${on?T('تُحسب تلقائياً من الراتب الأساسي لموظفي الفرع: {0} شهرياً ({1} موظف).',fmt0(tot),ss.length-miss.length):T('الحساب التلقائي للرواتب متوقف لهذا الفرع، والرواتب تُحسب من البنود اليدوية فقط.')}</span>${ed?`<button class="btn sm ghost" data-act="fxAutoSal" data-br="${br}">${on?T('إيقاف الحساب التلقائي'):T('تشغيل الحساب التلقائي')}</button>`:''}</div>`
+   +(on&&ss.length?`<details><summary class="muted" style="cursor:pointer">${T('تفاصيل رواتب الموظفين')}</summary>${tbl([T('الموظف'),[T('الراتب الأساسي الشهري')]],ss.map(x=>`<tr><td>${esc(x.s.name)}</td><td class="n">${x.sal?fmt0(x.sal):`<span class="muted">${T('غير مسجل')}</span>`}</td></tr>`))}</details>`:'')
+   +(on&&miss.length?`<p class="note">${T('{0} موظف بدون راتب مسجل، أضف رواتبهم من «الفريق والرواتب» عشان يدخلون في المجموع.',miss.length)}</p>`:'')}
+function fxAll(){const rs=fxBrList().map(b=>{const L=fxLines(b.id);return{b,L,yr:fxSum(L),mon:fxMonths(L)}}),all=rs.flatMap(r=>r.L),tot=fxSum(all);
+  if(!tot)return fxKpis(all)+empty(T('ما فيه مصاريف ثابتة مسجلة بعد. اختر فرعاً من الأعلى وأضف مصاريفه.'))+`<div class="row" style="flex-wrap:wrap;gap:8px">${rs.map(r=>`<button class="btn ghost" data-act="fxGo" data-br="${r.b.id}">${esc(T(r.b.name))}</button>`).join('')}</div>`;
+  const cats=FX_CATS.filter(c=>all.some(x=>x.cat===c[0])),act=rs.filter(r=>r.yr>0);
+  const t1=`<section class="card" style="margin-top:14px"><div class="ch">${T('مقارنة الفروع (سنوياً)')}<small>${T('اضغط على الفرع لتفاصيله')}</small></div>${tbl([T('الفرع'),...cats.map(c=>[c[2]+' '+esc(T(c[1]))]),[T('المجموع السنوي')],[T('متوسط الشهر')]],[
+      ...rs.map(r=>`<tr class="click" data-act="fxGo" data-br="${r.b.id}"><td><b>${esc(T(r.b.name))}</b></td>${cats.map(c=>`<td class="n">${fxCell(fxSum(r.L,c[0]))}</td>`).join('')}<td class="n"><b>${fxCell(r.yr)}</b></td><td class="n">${fxCell(r.yr/12)}</td></tr>`),
+      `<tr><td><b>${T('كل الفروع')}</b></td>${cats.map(c=>`<td class="n"><b>${fmt0(Math.round(fxSum(all,c[0])))}</b></td>`).join('')}<td class="n"><b>${fmt0(Math.round(tot))}</b></td><td class="n"><b>${fmt0(Math.round(tot/12))}</b></td></tr>`],'mx')}</section>`;
+  const t2=`<section class="card" style="margin-top:14px"><div class="ch">${T('التوزيع على الشهور')}<small>${T('كم يُستحق في كل شهر حسب موعد الدفع')}</small></div>${tbl([T('الشهر'),...act.map(r=>[esc(T(r.b.name))]),[T('المجموع')]],[
+      ...Array.from({length:12},(_,i)=>`<tr><td>${T(MN[i])}</td>${act.map(r=>`<td class="n">${fxCell(r.mon[i])}</td>`).join('')}<td class="n"><b>${fmt0(Math.round(act.reduce((s,r)=>s+r.mon[i],0)))}</b></td></tr>`),
+      `<tr><td><b>${T('السنة كاملة')}</b></td>${act.map(r=>`<td class="n"><b>${fmt0(Math.round(r.yr))}</b></td>`).join('')}<td class="n"><b>${fmt0(Math.round(tot))}</b></td></tr>`],'mx')}</section>`;
+  return fxKpis(all)+t1+t2}
+ACT.fxGo=d=>{S.br=d.br;render()};
+ACT.fxNew=d=>d.cat==='spon'?ACT.fxSpon({br:d.br}):fxForm({cat:d.cat,br:d.br},null);
+ACT.fxEdit=d=>{if(S.fixed[d.id])fxForm(S.fixed[d.id],d.id)};
+ACT.fxSpon=d=>{const last=list('fixed').filter(x=>x.cat==='spon'&&x.parts).sort((a,b)=>(b.at||0)-(a.at||0))[0];fxForm({cat:'spon',br:d.br,staff:d.staff||'',parts:last?{...last.parts}:{}},null)};
+ACT.fxAutoSal=async d=>{const on=fxCfg(d.br).autoSal!==false;if(await save('fixed','cfg_'+d.br,{br:d.br,autoSal:!on,at:Date.now(),by:S.me.id}))toast(on?T('أوقفت الحساب التلقائي للرواتب'):T('شغّلت الحساب التلقائي للرواتب'))};
+function fxForm(it,id){const br=it.br||curBr()||myBr(),sp=it.cat==='spon',mOpts=MN.map((m,i)=>[i+1,T(m)]);
+  const st=list('staff').filter(s=>s.active!==false&&(brOf(s)===br||s.id===it.staff)).sort((a,b)=>(fxIqama(b)?1:0)-(fxIqama(a)?1:0)||String(a.name).localeCompare(String(b.name),'ar'));
+  const expM=s=>{const iq=s?fxIqama({id:s}):null;return iq?.idExp?+String(iq.idExp).slice(5,7):''};
+  const fields=sp?[
+    {k:'staff',label:T('الموظف'),type:'select',options:[['','—'],...st.map(s=>[s.id,s.name+(fxIqama(s)?' 🪪':'')])],value:it.staff||''},
+    {type:'note',html:T('التكاليف السنوية لكل موظف على كفالة الشركة. تُستحق في شهر تجديد الإقامة.')},
+    {type:'row',items:FX_PARTS.slice(0,2).map(([k,l])=>({k:'p_'+k,label:T(l)+' '+T('(سنوي)'),type:'number',value:it.parts?.[k]}))},
+    {type:'row',items:FX_PARTS.slice(2,4).map(([k,l])=>({k:'p_'+k,label:T(l)+' '+T('(سنوي)'),type:'number',value:it.parts?.[k]}))},
+    {type:'row',items:[{k:'p_other',label:T('أخرى')+' '+T('(سنوي)'),type:'number',value:it.parts?.other},{k:'start',label:T('شهر التجديد والدفع'),type:'select',options:[['','—'],...mOpts],value:it.start||expM(it.staff)||''}]},
+    {k:'notes',label:T('ملاحظات'),value:it.notes||''}]
+   :[{k:'cat',label:T('النوع'),type:'select',options:FX_CATS.filter(c=>c[0]!=='spon').map(c=>[c[0],c[2]+' '+T(c[1])]),value:it.cat||'other'},
+    {k:'name',label:T('الوصف'),value:it.name||'',ph:T('مثال: إيجار المحل السنوي')},
+    {type:'row',items:[{k:'amount',label:T('المبلغ لكل دفعة (ريال)'),type:'number',value:it.amount},{k:'freq',label:T('يُدفع'),type:'select',options:FX_FREQ.map(f=>[f[0],T(f[1])]),value:fxFreq(it)}]},
+    {k:'start',label:T('شهر أول دفعة في السنة (للدفعات غير الشهرية)'),type:'select',options:mOpts,value:fxStart(it)},
+    {k:'notes',label:T('ملاحظات'),value:it.notes||''}];
+  openForm({title:(id?T('تعديل مصروف ثابت'):T('مصروف ثابت جديد'))+' — '+bname(br),fields,onSave:async o=>{
+    let x;
+    if(sp){if(!o.staff){toast(T('اختر الموظف'));return false}const parts={};FX_PARTS.forEach(([k])=>{const v=num(o['p_'+k]);if(v)parts[k]=v});const a=Object.values(parts).reduce((s,v)=>s+v,0);
+      if(!(a>0)){toast(T('اكتب تكلفة واحدة على الأقل'));return false}
+      x={br,cat:'spon',staff:o.staff,name:sname(o.staff),parts,amount:a,freq:12,start:+o.start||expM(o.staff)||(new Date().getMonth()+1),notes:o.notes||''}}
+    else{if(!(num(o.amount)>0)){toast(T('اكتب المبلغ'));return false}x={br,cat:o.cat,name:o.name||'',amount:num(o.amount),freq:+o.freq||1,start:+o.start||1,notes:o.notes||''}}
+    return save('fixed',id,{...x,at:Date.now(),by:S.me.id})},
+   onDelete:id&&CAN.fixed()?()=>del('fixed',id):null})}
 
 /* ============ المخزون والمستودع: لكل فرع أصنافه ورصيده ============ */
 const nmKey=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
