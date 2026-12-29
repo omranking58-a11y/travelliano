@@ -271,9 +271,13 @@ function tx(o,f){const v=o?.[f];if(!v)return'';const I=o.i18n,C=TRC[o._c+'/'+o._
 
 /* ============ الشركة والعلامات والفروع ============ */
 const BRANDS={
- hq:{n:'ترافليانو',full:'شركة ترافليانو',tag:'منصة واحدة لتشغيل سلسلة الكوفيهات',bg:'#3a2b24',fg:'light-dark(#5a3d2e,#e3b98f)',soft:'light-dark(#f1e7dc,#33261f)'},
- nsq:{n:'نَسْق',full:'نسق | كافيه',tag:'القهوة… حين تُقدَّم بنِسْق',bg:'#7a1f2b',fg:'light-dark(#7a1f2b,#e08a95)',soft:'light-dark(#f3e4e0,#3a1d21)'},
- ratwah:{n:'رَتْوَه',full:'رتوه | كافيه',tag:'تُروى على رَتْوَه',bg:'#4d5c33',fg:'light-dark(#4d5c33,#b9cc8e)',soft:'light-dark(#f5e6ea,#2b3220)'}};
+ hq:{n:'ترافليانو',s:'ترافليانو',full:'شركة ترافليانو',tag:'منصة واحدة لتشغيل سلسلة الكوفيهات',bg:'#3a2b24',fg:'light-dark(#5a3d2e,#e3b98f)',soft:'light-dark(#f1e7dc,#33261f)'},
+ nsq:{n:'نَسْق',s:'نسق',full:'نسق | كافيه',tag:'القهوة… حين تُقدَّم بنِسْق',bg:'#7a1f2b',fg:'light-dark(#7a1f2b,#e08a95)',soft:'light-dark(#f3e4e0,#3a1d21)'},
+ ratwah:{n:'رَتْوَه',s:'رتوه',full:'رتوه | كافيه',tag:'تُروى على رَتْوَه',bg:'#4d5c33',fg:'light-dark(#4d5c33,#b9cc8e)',soft:'light-dark(#f5e6ea,#2b3220)'},
+ oda:{n:'اودا نوديلز',s:'اودا نوديلز',full:'اودا نوديلز',tag:'شركة ترافليانو',bg:'#9a3412',fg:'light-dark(#9a3412,#f4a261)',soft:'light-dark(#fbe8dc,#3a2014)'}};
+/* العلامات التي لها فروع (للتصفية في الوصفات والتسويق) */
+const BRAND_OPTS=()=>Object.entries(BRANDS).filter(([k])=>k!=='hq').map(([k,v])=>[k,v.s||v.n]);
+const brandShort=b=>T(BRANDS[b]?.s||BRANDS[b]?.n||b||'');
 const DEF_BRANCHES=[
  {id:'hq',name:'الإدارة العامة',kind:'hq',brand:'hq',order:0},
  {id:'nsq',name:'نسق — غابة رغدان',kind:'cafe',brand:'nsq',order:1,target:0},
@@ -1738,24 +1742,24 @@ async function importApply(br,date,plan,note=''){await migrateInvBrs();const cs=
   return recordMove({date,br,type:'جرد',lines,notes:note||T('استيراد جرد')})}
 
 /* ============ وصفات المنيو ============ */
-const RBR=[['all','كل العلامات'],['nsq','نسق'],['ratwah','رتوه']];
+const RBR_=()=>[['all','كل العلامات'],...BRAND_OPTS()];
 function vRecipes(){const myDept=S.me.dept,mb=myBrand(),depts=CAN.recipes()||!['بار','مطبخ','المصنع'].includes(myDept)?['الكل','بار','مطبخ','المصنع']:[myDept];
   const t=tabs('rec',depts.map(x=>[x,x])),bf=mb==='hq'?(S.tab.recb||'all'):mb;
   const rs=list('recipes').filter(r=>(t.cur==='الكل'||r.dept===t.cur)&&(bf==='all'||!r.brand||r.brand==='all'||r.brand===bf)&&(!S.q||tx(r,'name').includes(S.q)||String(r.name).includes(S.q))).sort((a,b)=>String(a.cat).localeCompare(String(b.cat),'ar')||String(a.name).localeCompare(String(b.name),'ar'));
   const cats=[...new Set(rs.map(r=>r.cat||'أخرى'))],tg=num(S.settings.costTarget);
   return head(T('وصفات المنيو'),T('ريسيبي كل الأصناف: فطور، حلويات، صوصات ومشروبات — كل قسم يرى وصفاته'),CAN.recipes()?`<button class="btn" data-act="newRecipe">+ ${T('وصفة')}</button>`:'')+t.html
-  +(mb==='hq'?`<div class="tabs" style="margin-top:-6px">${RBR.map(([k,l])=>`<button data-act="tab" data-key="recb" data-v="${k}" class="${bf===k?'on':''}">${T(l)}</button>`).join('')}</div>`:'')+searchBox(T('بحث عن وصفة…'))
-  +(rs.length?cats.map(c=>`<h2>${esc(T(c))}</h2><div class="grid2">${rs.filter(r=>(r.cat||'أخرى')===c).map(r=>`<div class="card recipe"><div class="row" style="justify-content:space-between"><h3>${esc(tx(r,'name'))}</h3><span class="pill">${esc(T(r.dept||''))}${r.size?' · '+esc(tx(r,'size')):''}${r.brand&&r.brand!=='all'?' · '+esc(T(r.brand==='nsq'?'نسق':'رتوه')):''}</span></div>
+  +(mb==='hq'?`<div class="tabs" style="margin-top:-6px">${RBR_().map(([k,l])=>`<button data-act="tab" data-key="recb" data-v="${k}" class="${bf===k?'on':''}">${T(l)}</button>`).join('')}</div>`:'')+searchBox(T('بحث عن وصفة…'))
+  +(rs.length?cats.map(c=>`<h2>${esc(T(c))}</h2><div class="grid2">${rs.filter(r=>(r.cat||'أخرى')===c).map(r=>`<div class="card recipe"><div class="row" style="justify-content:space-between"><h3>${esc(tx(r,'name'))}</h3><span class="pill">${esc(T(r.dept||''))}${r.size?' · '+esc(tx(r,'size')):''}${r.brand&&r.brand!=='all'?' · '+esc(brandShort(r.brand)):''}</span></div>
     <b style="font-size:13px;color:var(--mute)">${T('المقادير')}</b><ul>${lines(tx(r,'ing')).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>
     ${tx(r,'steps')?`<b style="font-size:13px;color:var(--mute)">${T('الطريقة')}</b><div class="steps">${esc(tx(r,'steps'))}</div>`:''}${tx(r,'notes')?`<p class="note">💡 ${esc(tx(r,'notes'))}</p>`:''}${CAN.recipes()&&num(r.price)&&num(r.cost)?`<p class="note">${T('التكلفة {0} من سعر {1} = {2}%',fmt(r.cost),fmt(r.price),pct(num(r.cost),num(r.price)))} ${pct(num(r.cost),num(r.price))>tg?pill(T('أعلى من الهدف'),'bad'):pill(T('ضمن الهدف'),'ok')}</p>`:''}${CAN.recipes()?`<button class="btn sm ghost" data-act="editRecipe" data-id="${r.id}" style="margin-top:8px">${T('تعديل')}</button>`:''}</div>`).join('')}</div>`).join(''):empty(T('لا توجد وصفات بعد.')))}
-function recipeForm(r,id){openForm({title:id?T('تعديل وصفة'):T('وصفة جديدة'),fields:[{k:'name',label:T('اسم الصنف'),value:r.name,req:1},{type:'row',items:[{k:'dept',label:T('القسم'),type:'select',options:['بار','مطبخ','المصنع'],value:r.dept},{k:'cat',label:T('التصنيف'),type:'select',options:[...new Set([...L('recipeCats'),...(r.cat?[r.cat]:[])])],value:r.cat}]},{type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:RBR.map(([k,l])=>[k,T(l)]),value:r.brand||'all'},{k:'size',label:T('الحجم / الكمية'),value:r.size,ph:T('12 أونص')}]},
+function recipeForm(r,id){openForm({title:id?T('تعديل وصفة'):T('وصفة جديدة'),fields:[{k:'name',label:T('اسم الصنف'),value:r.name,req:1},{type:'row',items:[{k:'dept',label:T('القسم'),type:'select',options:['بار','مطبخ','المصنع'],value:r.dept},{k:'cat',label:T('التصنيف'),type:'select',options:[...new Set([...L('recipeCats'),...(r.cat?[r.cat]:[])])],value:r.cat}]},{type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:RBR_().map(([k,l])=>[k,T(l)]),value:r.brand||'all'},{k:'size',label:T('الحجم / الكمية'),value:r.size,ph:T('12 أونص')}]},
   {k:'ing',label:T('المقادير (كل مكوّن في سطر)'),type:'textarea',rows:6,value:r.ing,ph:'شوت إسبريسو مزدوج 36 مل\nحليب 200 مل'},{k:'steps',label:T('طريقة التحضير'),type:'textarea',rows:5,value:r.steps},{k:'notes',label:T('ملاحظات وتقديم'),type:'textarea',value:r.notes},{type:'row',items:[{k:'price',label:T('سعر البيع'),type:'number',value:r.price},{k:'cost',label:T('تكلفة الكوب / القطعة'),type:'number',value:r.cost}]}],
   onSave:async o=>{const r2=await save('recipes',id,{...o,i18n:null});if(r2)autoTr('recipes',r2);return r2},onDelete:id?()=>del('recipes',id):null})}
 ACT.newRecipe=()=>recipeForm({},null);ACT.editRecipe=d=>recipeForm(S.recipes[d.id],d.id);
 
 /* ============ التسويق ============ */
-const BRSEL=[['all','نسق ورتوه'],['nsq','نسق'],['ratwah','رتوه']];
-const brTag=b=>b&&b!=='all'?pill(T(b==='nsq'?'نسق':'رتوه')):'';
+const BRSEL_=()=>[['all','كل العلامات'],...BRAND_OPTS()];
+const brTag=b=>b&&b!=='all'?pill(brandShort(b)):'';
 function vMkt(){const t=tabs('mkt',[['today','اليوم'],['ideas','أفكار وترندات'],['cal','تقويم المناسبات'],['tasks','مهام التسويق والتصميم'],['camp','الحملات']]);const d=today();let body='';const cm=CAN.mkt();
   const ideas=list('mkt_ideas').sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
   const occ=list('occasions').sort((a,b)=>a.date.localeCompare(b.date));const up=occ.filter(o=>daysTo(o.date)>=0);
@@ -1775,12 +1779,12 @@ function vMkt(){const t=tabs('mkt',[['today','اليوم'],['ideas','أفكار 
     body=`<div class="row" style="margin-bottom:10px">${monthBox()}</div><div class="kpis">${kpi(T('مبيعات التطبيقات'),fmt(all),1)}${kpi(T('حصتها من المبيعات'),pct(all,tot)+'%')}</div><h2>${T('حسب التطبيق والفرع')} — ${mname(m)}</h2>${tbl([T('التطبيق'),...cs.map(b=>[esc(T(b.name))]),[T('الإجمالي')],[T('الحصة')]],apps.map((a,i)=>`<tr><td><b>${esc(T(a))}</b></td>${cs.map(b=>`<td class="n">${fmt0(salesCalc(m,b.id).apps[a]||0)}</td>`).join('')}<td class="n"><b>${fmt0(at[i])}</b></td><td class="n">${pct(at[i],all)}%</td></tr>`),'mx')}<p class="note">${T('تُسجَّل مبيعات التطبيقات مع مبيعات كل يوم في المالية. أضف أو احذف التطبيقات من لوحة التحكم.')}</p>`}
   return head(T('التسويق'),T('ترندات يومية، مناسبات، حملات، ومهام التسويق والتصميم'))+t.html+body}
 function mtForm(x,id){openForm({title:id?T('تعديل مهمة تسويق'):T('مهمة تسويق أو تصميم'),fields:[{k:'title',label:T('المهمة'),value:x.title,req:1},{type:'row',items:[{k:'type',label:T('النوع'),type:'select',options:L('mktTypes'),value:x.type},{k:'platform',label:T('المنصة'),type:'select',options:['','إنستغرام','تيك توك','سناب شات','إكس','واتساب','في المحل','أخرى'],value:x.platform}]},
-  {type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:BRSEL.map(([k,l])=>[k,T(l)]),value:x.brand||'all'},{k:'assignee',label:T('المسؤول'),type:'select',options:['',...allStaff().map(s=>s.name)],value:x.assignee}]},{type:'row',items:[{k:'due',label:T('الموعد'),type:'date',value:x.due||today()},{k:'status',label:T('الحالة'),type:'select',options:MKT_ST,value:x.status||'لم تبدأ'}]},{k:'notes',label:T('تفاصيل وملاحظات'),type:'textarea',rows:3,value:x.notes}],
+  {type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:BRSEL_().map(([k,l])=>[k,T(l)]),value:x.brand||'all'},{k:'assignee',label:T('المسؤول'),type:'select',options:['',...allStaff().map(s=>s.name)],value:x.assignee}]},{type:'row',items:[{k:'due',label:T('الموعد'),type:'date',value:x.due||today()},{k:'status',label:T('الحالة'),type:'select',options:MKT_ST,value:x.status||'لم تبدأ'}]},{k:'notes',label:T('تفاصيل وملاحظات'),type:'textarea',rows:3,value:x.notes}],
   onSave:async o=>{const r=await save('mkt_tasks',id,{...x,...o,i18n:null,created:x.created||Date.now()});if(r)autoTr('mkt_tasks',r);return r},onDelete:id&&CAN.mkt()?()=>del('mkt_tasks',id):null})}
 ACT.newMt=()=>mtForm({},null);ACT.editMt=d=>mtForm(S.mkt_tasks[d.id],d.id);
 ACT.ideaTask=d=>{const i=S.mkt_ideas[d.id];mtForm({title:i.title,notes:i.body,type:'تسويق',brand:i.brand,assignee:allStaff().find(s=>s.access!=='admin'&&permsOf(s).includes('mkt_manage'))?.name||''},null)};
 ACT.delIdea=d=>del('mkt_ideas',d.id);
-ACT.newIdea=()=>openForm({title:T('فكرة جديدة'),fields:[{k:'title',label:T('العنوان'),req:1},{type:'row',items:[{k:'type',label:T('النوع'),type:'select',options:['فكرة','ترند','عرض']},{k:'brand',label:T('العلامة'),type:'select',options:BRSEL.map(([k,l])=>[k,T(l)])}]},{k:'body',label:T('التفاصيل'),type:'textarea',rows:4}],onSave:async o=>{const r=await save('mkt_ideas',null,{...o,date:today(),at:Date.now()});if(r)autoTr('mkt_ideas',r);return r}});
+ACT.newIdea=()=>openForm({title:T('فكرة جديدة'),fields:[{k:'title',label:T('العنوان'),req:1},{type:'row',items:[{k:'type',label:T('النوع'),type:'select',options:['فكرة','ترند','عرض']},{k:'brand',label:T('العلامة'),type:'select',options:BRSEL_().map(([k,l])=>[k,T(l)])}]},{k:'body',label:T('التفاصيل'),type:'textarea',rows:4}],onSave:async o=>{const r=await save('mkt_ideas',null,{...o,date:today(),at:Date.now()});if(r)autoTr('mkt_ideas',r);return r}});
 ACT.genIdeas=async(d,b)=>{if(!S.sample)return;b.disabled=true;const lab=b.textContent;b.textContent=T('جارٍ التفكير…');
   const up=list('occasions').filter(o=>daysTo(o.date)>=0&&daysTo(o.date)<=45).map(o=>o.name+' '+o.date).join('، ');
   const brief=d.b==='ratwah'?`"رتوه | كافيه" (Specialty Coffee & Sweet) شعاره "تُروى على رتوه"، هويته أخضر زيتي وزهري فاتح بعناصر نباتية وزهور، ونبرته ناعمة وحميمية. فروعه في الباحة: الغابة، الممشى، البستان، المزروعة.`:`"نسق | كافيه" (Specialty Coffee & Bakery) في غابة رغدان بالباحة، شعاره "القهوة… حين تُقدَّم بنِسْق"، هويته عنابي وكريمي بزخارف سعودية تراثية، ونبرته هادئة ومرتبة وراقية.`;
@@ -1791,7 +1795,7 @@ ACT.genIdeas=async(d,b)=>{if(!S.sample)return;b.disabled=true;const lab=b.textCo
 function occForm(o,id){openForm({title:id?T('تعديل مناسبة'):T('مناسبة جديدة'),fields:[{k:'name',label:T('المناسبة'),value:o.name,req:1},{type:'row',items:[{k:'date',label:T('التاريخ'),type:'date',value:o.date,req:1},{k:'type',label:T('النوع'),type:'select',options:['وطني','ديني','عالمي','موسمي','خاص بالكوفي'],value:o.type}]},{k:'idea',label:T('فكرة المواكبة'),type:'textarea',value:o.idea}],
   onSave:async x=>{const r=await save('occasions',id,{...x,i18n:null});if(r)autoTr('occasions',r);return r},onDelete:id?()=>del('occasions',id):null})}
 ACT.newOcc=()=>occForm({},null);ACT.editOcc=d=>occForm(S.occasions[d.id],d.id);
-function campForm(c,id){if(!CAN.mkt())return;openForm({title:id?T('تعديل حملة'):T('حملة جديدة'),fields:[{k:'title',label:T('اسم الحملة'),value:c.title,req:1},{type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:BRSEL.map(([k,l])=>[k,T(l)]),value:c.brand||'all'},{k:'channel',label:T('القناة'),type:'select',options:['إنستغرام','تيك توك','سناب شات','تطبيقات التوصيل','مؤثرين','في المحل','متعددة'],value:c.channel}]},{k:'brs',label:T('الفروع المشمولة'),type:'checks',options:brOpts(),value:c.brs||[]},{type:'row',items:[{k:'start',label:T('البداية'),type:'date',value:c.start||today(),req:1},{k:'end',label:T('النهاية'),type:'date',value:c.end}]},{k:'budget',label:T('الميزانية'),type:'number',value:c.budget},{k:'goal',label:T('الهدف'),type:'textarea',value:c.goal},{k:'result',label:T('النتيجة بعد الانتهاء'),type:'textarea',value:c.result}],
+function campForm(c,id){if(!CAN.mkt())return;openForm({title:id?T('تعديل حملة'):T('حملة جديدة'),fields:[{k:'title',label:T('اسم الحملة'),value:c.title,req:1},{type:'row',items:[{k:'brand',label:T('العلامة'),type:'select',options:BRSEL_().map(([k,l])=>[k,T(l)]),value:c.brand||'all'},{k:'channel',label:T('القناة'),type:'select',options:['إنستغرام','تيك توك','سناب شات','تطبيقات التوصيل','مؤثرين','في المحل','متعددة'],value:c.channel}]},{k:'brs',label:T('الفروع المشمولة'),type:'checks',options:brOpts(),value:c.brs||[]},{type:'row',items:[{k:'start',label:T('البداية'),type:'date',value:c.start||today(),req:1},{k:'end',label:T('النهاية'),type:'date',value:c.end}]},{k:'budget',label:T('الميزانية'),type:'number',value:c.budget},{k:'goal',label:T('الهدف'),type:'textarea',value:c.goal},{k:'result',label:T('النتيجة بعد الانتهاء'),type:'textarea',value:c.result}],
   onSave:async o=>{const r=await save('campaigns',id,{...o,i18n:null,by:c.by||S.me.id});if(r)autoTr('campaigns',r);return r},onDelete:id?()=>del('campaigns',id):null})}
 ACT.newCamp=()=>campForm({},null);ACT.editCamp=d=>campForm(S.campaigns[d.id],d.id);
 
