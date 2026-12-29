@@ -66,15 +66,17 @@ function tick() {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(2000)) return;
   try {
     const now = Date.now();
-    const notices = query_('notices', 'pushQ', true);
     const tests = listAll_('pushq');
+    // المنتهية تُوقف فوراً، والمجدولة تنتظر وقتها بدون قراءة الأجهزة والموظفين كل دقيقة
+    const notices = query_('notices', 'pushQ', true).filter(n => {
+      if (n.ended || (n.to && n.to < now)) { patch_(n._name, { pushQ: false }); return false; }
+      return !(n.from && n.from > now);
+    });
     if (!notices.length && !tests.length) return;
     const subs = listAll_('push'), staff = {};
     listAll_('staff').forEach(s => staff[s._id] = s);
     const live = subs.filter(s => staff[s.staff] && staff[s.staff].active !== false);
     notices.forEach(n => {
-      if (n.ended || (n.to && n.to < now)) { patch_(n._name, { pushQ: false }); return; }
-      if (n.from && n.from > now) return; // مجدول: يُرسل وقت بدايته
       const tg = n.target;
       const to = live.filter(s => { const br = (staff[s.staff] && staff[s.staff].br) || s.br; return !tg || tg === 'all' || (Array.isArray(tg) && tg.indexOf(br) >= 0); });
       const pre = n.level === 'urgent' ? '🚨 ' : n.level === 'important' ? '📣 ' : '';
