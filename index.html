@@ -556,7 +556,12 @@ const typing=()=>{const a=document.activeElement;return!!a&&$('#view').contains(
 let rq=0;function scheduleRender(){if(rq)return;rq=1;const go=()=>{if(!rq)return;rq=0;
   if(document.hidden||$('#modal').classList.contains('on')||typing()){S.dirty=true;return}if(!$('#setupBox'))render()};
   requestAnimationFrame(go);setTimeout(go,300)}
-function refreshNow(){if(document.hidden)return;rq=0;if($('#setupBox')||$('#modal').classList.contains('on')||typing()){S.dirty=true;return}S.dirty=false;render();
+/* يوم جديد والتطبيق مفتوح: التواريخ المعروضة تنتقل لليوم الجديد إذا كانت على اليوم السابق */
+let DAY0=today();
+function dayRoll(){const d=today();if(d===DAY0)return false;const o=DAY0;DAY0=d;
+  ['taskDate','attDate','dDate'].forEach(k=>{if(S[k]===o)S[k]=d});
+  if(S.month===ym(o))S.month=ym(d);if(S.year===o.slice(0,4))S.year=d.slice(0,4);return true}
+function refreshNow(){if(document.hidden)return;dayRoll();rq=0;if($('#setupBox')||$('#modal').classList.contains('on')||typing()){S.dirty=true;return}S.dirty=false;render();
   const r=document.documentElement;r.style.opacity='.999';requestAnimationFrame(()=>requestAnimationFrame(()=>{r.style.opacity=''}))}
 
 /* تحميل حسب الحاجة: كل صفحة تطلب مجموعاتها فقط، وكل دور يقرأ ما يخصه (يوفّر القراءات المجانية) */
@@ -595,7 +600,7 @@ function qFor(n){const r=role(),br=myBr(),c=col(n),d=today(),ago=k=>addD(d,-k),b
     case 'requests':return CAN.hrMgr()?c:c.where('emp','==',S.me.id);
     default:return c}}
 /* الاستعلامات تعتمد على صلاحياتك وفرعك: إذا تغيّرت (دخول شخص آخر، أو تعديل صلاحيتك) نعيد الاشتراك */
-const NEEDED=new Set();function needKey(){return JSON.stringify([S.me.id,role(),permsOf(S.me),myBr()])}
+const NEEDED=new Set();function needKey(){return JSON.stringify([S.me.id,role(),permsOf(S.me),myBr(),ym(today())])}
 function need(...ns){if(!S.db||!S.me)return;const k=needKey();if(S.needKey&&S.needKey!==k){NEEDED.forEach(n=>{if(typeof SUBS[n]==='function')try{SUBS[n]()}catch(e){}delete SUBS[n];delete S.loaded[n]});NEEDED.clear()}S.needKey=k;
   ns.flat().forEach(n=>{if(SUBS[n])return;NEEDED.add(n);const q=qFor(n);SUBS[n]=true;if(q===null){S.loaded[n]=true;return}SUBS[n]=sub(n,q)})}
 /* شغّل الإجراء بعد وصول البيانات اللازمة */
@@ -1676,7 +1681,9 @@ function vInv(){const br=curBr(),t=tabs('inv',[['items','الأصناف والر
         :empty(all.length?T('لا توجد نتائج.'):T('لا توجد أصناف لهذا الفرع بعد. أضف صنفاً أو استورد الجرد.'))}
     else{const cs=cafes(),groups={};brItems('').filter(qm).forEach(it=>{const k=nmKey(it.name)+'|'+nmKey(it.unit);(groups[k]=groups[k]||[]).push(it)});
       const rows=Object.values(groups).sort((a,b)=>byCatName(a[0],b[0]));
-      body+=rows.length?tbl([T('الصنف'),...cs.map(b=>[esc(T(b.name))])],rows.map(g=>`<tr><td><b>${esc(tx(g[0],'name'))}</b> <small class="muted">${esc(T(g[0].unit||''))}</small></td>${cs.map(b=>{const it=g.find(x=>itemIn(x,b.id));if(!it)return'<td class="n"><span class="muted">·</span></td>';const q=itemQty(it,b.id),cl=itemStatus(it,q,b.id)[1];return`<td class="n${ci?' click':''}" ${ci?`data-act="editItem" data-id="${it.id}" data-br="${b.id}"`:''}>${q.has?`<span style="color:${cl==='bad'?'var(--bad)':cl==='warn'?'var(--warn)':'inherit'};font-weight:${cl?700:400}">${fmt0(q.qty)}</span>`:'<span class="muted">—</span>'}</td>`}).join('')}</tr>`),'mx')+`<p class="note">${T('كل فرع له أصنافه الخاصة. النقطة (·) تعني أن الصنف غير موجود في أصناف هذا الفرع. الأحمر: وصل لحد إعادة الطلب. اختر فرعاً لعرض التفاصيل.')}</p>`:empty(T('لا توجد أصناف.'))}}
+      body+=rows.length?tbl([T('الصنف'),...cs.map(b=>[esc(T(b.name))])],rows.map(g=>`<tr><td><b>${esc(tx(g[0],'name'))}</b> <small class="muted">${esc(T(g[0].unit||''))}</small></td>${cs.map(b=>{const it=g.find(x=>itemIn(x,b.id));if(!it)return'<td class="n"><span class="muted">·</span></td>';const q=itemQty(it,b.id),cl=itemStatus(it,q,b.id)[1];return`<td class="n${ci?' click':''}" ${ci?`data-act="editItem" data-id="${it.id}" data-br="${b.id}"`:''}>${q.has?`<span style="color:${cl==='bad'?'var(--bad)':cl==='warn'?'var(--warn)':'inherit'};font-weight:${cl?700:400}">${fmt0(q.qty)}</span>`:'<span class="muted">—</span>'}</td>`}).join('')}</tr>`),'mx')+`<p class="note">${T('كل فرع له أصنافه الخاصة. النقطة (·) تعني أن الصنف غير موجود في أصناف هذا الفرع. الأحمر: وصل لحد إعادة الطلب. اختر فرعاً لعرض التفاصيل.')}</p>`:empty(T('لا توجد أصناف.'))
+      const orph=ci?list('inventory').filter(it=>it.active!==false&&Array.isArray(it.brs)&&!it.brs.length).filter(qm).sort(byCatName):[];
+      if(orph.length)body+=`<div class="card" style="margin-top:14px"><div class="ch">${T('أصناف غير مرتبطة بأي فرع')}<small>${orph.length} ${T('صنف')}</small></div><p class="note">${T('هذه الأصناف لا تظهر في أي فرع. اضغط الصنف لتحديد فروعه أو حذفه.')}</p>${tbl([T('الصنف'),T('التصنيف'),T('الوحدة')],orph.map(it=>`<tr class="click" data-act="editItem" data-id="${it.id}" data-br=""><td><b>${esc(tx(it,'name'))}</b></td><td>${esc(T(it.cat||''))}</td><td>${esc(T(it.unit||''))}</td></tr>`))}</div>`}}
   else{const m=S.month,mv=mvFlat().filter(v=>inScope(v)&&ym(v.date)===m).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0)).slice(0,400);
     body=`<div class="row" style="margin-bottom:10px">${monthBox()}</div>`+(mv.length?tbl([T('التاريخ'),T('الفرع'),T('الصنف'),T('الحركة'),[T('الكمية')],T('بواسطة'),T('ملاحظات')],mv.map(v=>`<tr class="click" data-act="viewMove" data-id="${v.id}"><td>${esc(v.date)}</td><td>${esc(bname(brOf(v)))}</td><td>${esc(tx(S.inventory[v.itemId]||{name:v.itemName},'name'))}</td><td>${pill(T(v.type),v.type==='وارد'?'ok':v.type==='تالف'?'bad':v.type==='جرد'?'warn':'')}</td><td class="n">${fmt0(v.qty)}</td><td>${esc(sname(v.by))}</td><td>${esc(tx(v,'notes'))}</td></tr>`)):empty(T('لا توجد حركات في هذا الشهر.')))}
   return head(T('المخزون والمستودع'),T('لكل فرع أصنافه ومخزونه: السحب يُنقَص تلقائياً، والجرد يضبط الكمية، وتنبيه عند اقتراب النفاد'),brBox())+`<div class="big"><button class="btn" data-act="newMove" data-type="سحب للكوفي">↙ ${T('سحب من المستودع')}</button><button class="btn ghost" data-act="newMove" data-type="وارد">+ ${T('إضافة للمستودع')}</button><button class="btn ghost" data-act="newMove" data-type="تالف">${T('تالف')}</button><button class="btn ghost" data-act="newMove" data-type="جرد">${T('جرد')}</button>${ci?`<button class="btn ghost" data-act="newItem">+ ${T('صنف')}</button><button class="btn ghost" data-act="importCount">⇪ ${T('استيراد جرد')}</button>`:''}</div>`+t.html+body}
@@ -1898,7 +1905,7 @@ const waitFB=()=>new Promise(r=>{if(window.FB||window.FB_ERR)return r();addEvent
     scheduleRender()},()=>{S.loaded.roster=true;if(!S.fullStaff)S.loaded.staff=true;scheduleRender()});
   FB.onAuth(FB.auth,onAuthChange);
   /* كل دقيقة: نبدأ يوم جديد إذا تغير التاريخ، ونحدّث الشاشة فقط إذا تغير شيء يعتمد على الوقت */
-  let tk='';setInterval(()=>{if(document.hidden)return;if(S.me&&!S.days[today()])maybeRoll();const k=today()+'|'+(S.me?myNotices().map(n=>n.id).join(','):'')+'|'+Math.floor(Date.now()/600000);if(k!==tk){tk=k;scheduleRender()}},60000);
+  let tk='';setInterval(()=>{if(document.hidden)return;dayRoll();if(S.me&&!S.days[today()])maybeRoll();const k=today()+'|'+(S.me?myNotices().map(n=>n.id).join(','):'')+'|'+Math.floor(Date.now()/600000);if(k!==tk){tk=k;scheduleRender()}},60000);
   /* رجوع التطبيق من الخلفية أو قفل الشاشة أو انقطاع النت: نعيد عرض المحتوى فوراً */
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){S.subErr={};refreshNow()}});
   addEventListener('pageshow',refreshNow);addEventListener('focus',()=>{if(S.dirty)refreshNow()});addEventListener('online',refreshNow);
