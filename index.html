@@ -286,15 +286,16 @@ const DEF_BRANCHES=[
  {id:'r_bustan',name:'رتوه — فرع البستان',kind:'cafe',brand:'ratwah',order:4,target:0},
  {id:'r_mazrouah',name:'رتوه — فرع المزروعة',kind:'cafe',brand:'ratwah',order:5,target:0},
  {id:'factory',name:'المصنع المركزي',kind:'factory',brand:'hq',order:9}];
-const ROLES=[['admin','الإدارة — صلاحيات كاملة'],['finance','المالية / المحاسب'],['ops','مشرف تشغيل وجودة'],['manager','مدير فرع'],['factory','المصنع (الشيف / مدير المصنع)'],['marketing','فريق التسويق'],['staff','موظف']];
+const ROLES=[['admin','الإدارة — صلاحيات كاملة'],['finance','المالية (مدير مالي)'],['accountant','محاسب'],['ops','مشرف تشغيل وجودة'],['manager','مدير فرع'],['factory','المصنع (الشيف / مدير المصنع)'],['marketing','فريق التسويق'],['staff','موظف']];
 const ROLE_NAV={admin:null,
  finance:['home','tasks','orders','factory','fin','delivery','inv','team','sup'],
+ accountant:['home','fin','fixed','delivery','sup','team'],
  ops:['home','tasks','orders','ops','quality','inv','recipes','hr','sup','plans'],
  manager:['home','tasks','orders','ops','quality','fin','delivery','hr','inv','recipes','mkt'],
  factory:['home','tasks','orders','factory','quality','hr','recipes'],
  marketing:['home','tasks','mkt','delivery','recipes','hr'],
  staff:['home','orders','ops','quality','inv','recipes','hr']};
-const ALL_SCOPE=['admin','finance','ops','marketing'];
+const ALL_SCOPE=['admin','finance','accountant','ops','marketing'];
 /* ============ الصلاحيات التفصيلية: الدور قالب جاهز، وكل صلاحية تُضاف أو تُلغى لكل موظف ============ */
 const PERM_SECTIONS=['tasks','orders','ops','quality','inv','recipes','factory','fin','fixed','delivery','sup','hr','team','mkt','plans','notify'];
 const PERM_ACTS=[
@@ -318,6 +319,7 @@ const PERM_ACTS=[
 const PERM_ALL=[...PERM_SECTIONS.map(k=>'v_'+k),...PERM_ACTS.map(a=>a[0])];
 const DEF_ACTS={
  finance:['scope_all','fin_view','fin_record','fin_approve','inv_manage','purchase','sup_manage','payroll','lists_manage'],
+ accountant:['scope_all','fin_view','fin_record','fin_approve','sup_manage','payroll'],
  ops:['scope_all','tasks_manage','inv_manage','ops_manage','recipes_manage','purchase','hr_approve','sup_manage','fin_view','lists_manage'],
  manager:['tasks_manage','fin_view','fin_record','inv_manage','ops_manage','recipes_manage','purchase','hr_approve','lists_manage'],
  factory:['tasks_manage','ops_manage','recipes_manage','factory_manage','hr_approve','lists_manage'],
@@ -799,7 +801,7 @@ async function setStaffPin(id,pin){
   const uid=cred.user.uid,em=cred.user.email||email;try{await FB.signOut(FB.auth2)}catch(e){}
   await S.db.doc('users/'+uid).set({staff:id,at:Date.now()});
   if(st.authUid&&st.authUid!==uid){try{await S.db.doc('users/'+st.authUid).delete()}catch(e){}}
-  await S.db.doc('staff/'+id).update({authEmail:em,authUid:uid});rosterNow(id,{authEmail:em});return true}
+  await S.db.doc('staff/'+id).update({authEmail:em,authUid:uid});rosterNow(id,{...st,authEmail:em});return true}
 GACT.myPin=()=>{closeModal();setTimeout(()=>openForm({title:T('تغيير رمز الدخول'),fields:[{k:'pin',label:T('الرمز الجديد (4 أرقام)'),type:'password',req:1},{k:'pin2',label:T('أكّد الرمز'),type:'password',req:1}],
   onSave:async o=>{if(!/^\d{4}$/.test(o.pin)){toast(T('الرمز 4 أرقام فقط'));return false}if(o.pin!==o.pin2){toast(T('الرمزان غير متطابقين، أعد المحاولة'));return false}
     try{await setStaffPin(S.me.id,o.pin);return true}catch(e){toast(String(e?.code||'').includes('recent')?T('سجّل خروجك وادخل من جديد، ثم غيّر الرمز'):T('تعذر تغيير الرمز'));return false}}}),50)};
@@ -1398,7 +1400,10 @@ function empForm(s,h,id){const pr=s.perms||{};openForm({title:id?T('تعديل �
 ACT.newEmp=()=>{empForm({},{},null);bindPermForm()};ACT.editEmp=d=>{empForm(S.staff[d.id],S.hr[d.id]||{},d.id);bindPermForm()};
 function bindPermForm(){const fr=$('#frm');if(!fr)return;const acc=fr.querySelector('[data-k="access"]');if(!acc)return;
   const sync=reset=>{const r=acc.value,adm=r==='admin',d=defPerms(r);fr.querySelectorAll('[data-ck="pv"],[data-ck="pa"]').forEach(cb=>{if(reset||adm)cb.checked=adm||d.includes(cb.value);cb.disabled=adm})};
-  acc.addEventListener('change',()=>sync(true));sync(false)}
+  /* اقتراحات المسمى الوظيفي: المسميات المستخدمة + المسميات الجاهزة، واختيار قالب «محاسب» يكتب المسمى إذا كان فارغاً */
+  const ti=fr.querySelector('[data-k="role"]');if(ti){let dl=document.getElementById('roleTitles');if(!dl){dl=document.createElement('datalist');dl.id='roleTitles';document.body.appendChild(dl)}
+    dl.innerHTML=[...new Set(['محاسب',...allStaff().map(x=>String(x.role||'').trim()).filter(Boolean)])].map(t=>`<option value="${esc(t)}"></option>`).join('');ti.setAttribute('list','roleTitles')}
+  acc.addEventListener('change',()=>{sync(true);if(ti&&!ti.value.trim()&&acc.value==='accountant')ti.value='محاسب'});sync(false)}
 
 /* ============ الصلاحيات: جدول كامل لكل الموظفين ============ */
 const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
